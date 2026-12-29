@@ -1,0 +1,948 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Freelance Nah</title>
+<script src="https://telegram.org/js/telegram-web-app.js"></script>
+<style>
+  :root {
+    --bg-color: #ffffff;
+    --text-color: #0f0f0f;
+    --hint-color: #8e8e93;
+    --link-color: #2481cc;
+    --button-color: #2481cc;
+    --button-text-color: #ffffff;
+    --secondary-bg-color: #f4f4f6;
+    --border-color: rgba(0,0,0,0.06);
+    --price-color: #0ea968;
+    --price-bg: rgba(14,169,104,0.12);
+    --danger-color: #e5484d;
+  }
+  * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+  html { scroll-behavior: smooth; }
+  body {
+    margin: 0;
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+    background: var(--bg-color);
+    color: var(--text-color);
+    padding: 14px;
+    letter-spacing: -0.01em;
+  }
+  .view { display: none; }
+  .view.active { display: block; animation: fadeIn 0.25s ease; }
+  @keyframes fadeIn { from { opacity: 0; } to { opacity: 1; } }
+  @keyframes fadeInUp { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: translateY(0); } }
+  @keyframes shimmer { 0% { transform: translateX(-100%); } 100% { transform: translateX(100%); } }
+
+  .topbar { display: flex; justify-content: space-between; align-items: center; margin-bottom: 18px; }
+  h1 { font-size: 22px; font-weight: 700; margin: 0; letter-spacing: -0.02em; }
+  .icon-btn {
+    background: var(--secondary-bg-color);
+    border: none;
+    border-radius: 10px;
+    padding: 9px 13px;
+    font-size: 14px;
+    font-weight: 500;
+    color: var(--text-color);
+    cursor: pointer;
+    transition: transform 0.12s ease, opacity 0.12s ease;
+  }
+  .icon-btn:active { transform: scale(0.95); opacity: 0.8; }
+
+  .card {
+    background: var(--secondary-bg-color);
+    border: 1px solid var(--border-color);
+    border-radius: 18px;
+    padding: 16px;
+    margin-bottom: 12px;
+    cursor: pointer;
+    transition: transform 0.15s ease, box-shadow 0.15s ease;
+    animation: fadeInUp 0.35s ease both;
+  }
+  .card:active { transform: scale(0.985); }
+
+  .card-top-row { display: flex; justify-content: space-between; align-items: flex-start; gap: 8px; margin-bottom: 10px; flex-wrap: wrap; }
+  .card-title { font-weight: 650; font-size: 16px; line-height: 1.35; margin-bottom: 8px; }
+  .card-desc {
+    font-size: 14px;
+    line-height: 1.45;
+    color: var(--text-color);
+    opacity: 0.85;
+    margin-bottom: 10px;
+    display: -webkit-box;
+    -webkit-line-clamp: 2;
+    -webkit-box-orient: vertical;
+    overflow: hidden;
+  }
+  .card-badges-row { display: flex; gap: 6px; margin-bottom: 10px; flex-wrap: wrap; }
+  .card-meta-row { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; font-size: 12px; color: var(--hint-color); }
+  .card-time { margin-left: auto; }
+
+  .badge {
+    display: inline-flex;
+    align-items: center;
+    gap: 3px;
+    font-size: 12px;
+    font-weight: 600;
+    padding: 5px 10px;
+    border-radius: 20px;
+    white-space: nowrap;
+  }
+  .badge-price { background: var(--price-bg); color: var(--price-color); font-size: 14px; padding: 6px 12px; }
+  .badge-category { background: var(--secondary-bg-color); border: 1px solid var(--border-color); color: var(--text-color); }
+  .badge-lang { background: var(--secondary-bg-color); border: 1px solid var(--border-color); color: var(--hint-color); font-weight: 500; }
+  .badge-requirement { background: var(--secondary-bg-color); border: 1px solid var(--border-color); color: var(--text-color); font-weight: 500; font-size: 11.5px; }
+  .badge-scam { background: rgba(229,72,77,0.12); color: var(--danger-color); font-size: 12.5px; padding: 8px 12px; border-radius: 12px; width: 100%; margin-bottom: 10px; font-weight: 600; }
+
+  .source-badge {
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    font-size: 12px;
+    font-weight: 600;
+    padding: 5px 10px;
+    border-radius: 20px;
+    cursor: pointer;
+    transition: transform 0.12s ease;
+  }
+  .source-badge:active { transform: scale(0.94); }
+  .tg-badge { background: linear-gradient(135deg, #2AABEE, #229ED9); color: #ffffff; }
+  .web-badge { background: var(--secondary-bg-color); border: 1px solid var(--border-color); color: var(--text-color); }
+
+  .primary-btn {
+    display: block;
+    background: var(--button-color);
+    color: var(--button-text-color);
+    border: none;
+    border-radius: 14px;
+    padding: 14px 16px;
+    font-size: 15px;
+    font-weight: 650;
+    width: 100%;
+    text-align: center;
+    margin-top: 8px;
+    cursor: pointer;
+    transition: transform 0.12s ease, opacity 0.12s ease;
+  }
+  .primary-btn:active { transform: scale(0.98); opacity: 0.92; }
+
+  .source-action-btn {
+    flex: 1;
+    min-width: 110px;
+    padding: 12px;
+    border-radius: 12px;
+    border: none;
+    font-size: 13.5px;
+    font-weight: 600;
+    cursor: pointer;
+    transition: transform 0.12s ease;
+  }
+  .source-action-btn:active { transform: scale(0.96); }
+
+  .loading-spinner {
+    width: 22px; height: 22px;
+    border: 2.5px solid var(--border-color);
+    border-top-color: var(--button-color);
+    border-radius: 50%;
+    animation: spin 0.7s linear infinite;
+    margin: 20px auto;
+  }
+  @keyframes spin { to { transform: rotate(360deg); } }
+
+  .empty { text-align: center; color: var(--hint-color); padding: 60px 20px; font-size: 14px; }
+
+  .skeleton-card { background: var(--secondary-bg-color); border-radius: 18px; padding: 16px; margin-bottom: 12px; }
+  .skeleton-line { height: 12px; border-radius: 6px; background: var(--border-color); margin-bottom: 10px; position: relative; overflow: hidden; }
+  .skeleton-line::after {
+    content: ''; position: absolute; inset: 0;
+    background: linear-gradient(90deg, transparent, rgba(255,255,255,0.35), transparent);
+    animation: shimmer 1.3s infinite;
+  }
+  .skeleton-line.w60 { width: 60%; }
+  .skeleton-line.w40 { width: 40%; }
+  .skeleton-line.w90 { width: 90%; }
+
+  /* детали */
+  .detail-title { font-size: 21px; font-weight: 700; line-height: 1.3; margin-bottom: 10px; letter-spacing: -0.02em; }
+  .detail-desc { font-size: 15px; line-height: 1.55; white-space: pre-wrap; margin: 14px 0; }
+  .contact-block { font-size: 14px; margin-bottom: 16px; background: var(--secondary-bg-color); border-radius: 14px; padding: 14px; }
+  .contact-block a { color: var(--link-color); text-decoration: none; font-weight: 600; }
+  .contact-label { font-weight: 700; margin-bottom: 8px; font-size: 13px; text-transform: uppercase; letter-spacing: 0.03em; color: var(--hint-color); }
+  .contact-row { margin-bottom: 4px; }
+
+  /* фильтры */
+  .filter-group { margin-bottom: 22px; }
+  .filter-label { font-size: 13px; font-weight: 700; margin-bottom: 10px; text-transform: uppercase; letter-spacing: 0.03em; color: var(--hint-color); }
+  select, input[type="text"], input[type="number"] {
+    width: 100%;
+    padding: 12px;
+    border-radius: 12px;
+    border: 1px solid var(--border-color);
+    background: var(--secondary-bg-color);
+    color: var(--text-color);
+    font-size: 14.5px;
+    margin-bottom: 6px;
+  }
+  .checkbox-row { display: flex; align-items: center; gap: 10px; margin-bottom: 10px; font-size: 14.5px; padding: 10px 12px; background: var(--secondary-bg-color); border-radius: 12px; }
+  .checkbox-row input { width: 18px; height: 18px; }
+  .price-row { display: flex; gap: 8px; }
+  .price-row input { width: 50%; }
+
+  #sentinel { height: 1px; }
+</style>
+</head>
+<body>
+
+<!-- ЭКРАН: ЛЕНТА -->
+<div id="feedView" class="view active">
+  <div class="topbar">
+    <h1>Freelance Nah</h1>
+    <div style="display:flex; gap:8px">
+      <button class="icon-btn" onclick="showView('blacklistView'); loadBlacklistView()">🚫 ЧС</button>
+      <button class="icon-btn" onclick="showView('filterView')">⚙️ Фильтры</button>
+    </div>
+  </div>
+  <div id="feed"></div>
+  <div id="sentinel"></div>
+  <div id="loadingMoreSpinner" class="loading-spinner" style="display:none"></div>
+</div>
+
+<!-- ЭКРАН: ЧЁРНЫЙ СПИСОК -->
+<div id="blacklistView" class="view">
+  <h1 style="margin-bottom:18px">Чёрный список</h1>
+  <div id="blacklistContent"></div>
+</div>
+
+<!-- ЭКРАН: ДЕТАЛИ -->
+<div id="detailView" class="view">
+  <div id="detailContent"></div>
+</div>
+
+<!-- ЭКРАН: ФИЛЬТРЫ -->
+<div id="filterView" class="view">
+  <h1 style="margin-bottom:18px">Фильтры</h1>
+
+  <div class="filter-group">
+    <div class="filter-label">Категория</div>
+    <select id="f-category">
+      <option value="">Все категории</option>
+      <option value="video_editing">🎬 Видеомонтаж</option>
+      <option value="ai">🤖 AI</option>
+      <option value="design">🎨 Дизайн</option>
+      <option value="development">💻 Разработка</option>
+      <option value="marketing">📈 Маркетинг</option>
+    </select>
+  </div>
+
+  <div class="filter-group">
+    <div class="filter-label">Язык заказа</div>
+    <div class="checkbox-row"><input type="checkbox" id="f-lang-ru" value="ru"><label for="f-lang-ru">🏳️ Русский</label></div>
+    <div class="checkbox-row"><input type="checkbox" id="f-lang-en" value="en"><label for="f-lang-en">🇬🇧 English</label></div>
+    <div class="checkbox-row"><input type="checkbox" id="f-lang-uk" value="uk"><label for="f-lang-uk">🇺🇦 Українська</label></div>
+  </div>
+
+  <div class="filter-group">
+    <div class="filter-label">Цена</div>
+    <div class="price-row">
+      <input type="number" id="f-price-from" placeholder="От">
+      <input type="number" id="f-price-to" placeholder="До">
+    </div>
+  </div>
+
+  <div class="filter-group">
+    <div class="filter-label">Требования</div>
+    <div class="checkbox-row"><input type="checkbox" id="f-portfolio"><label for="f-portfolio">📂 Только с портфолио</label></div>
+    <div class="checkbox-row"><input type="checkbox" id="f-test"><label for="f-test">📝 Только с тестовым</label></div>
+    <div class="checkbox-row"><input type="checkbox" id="f-urgent"><label for="f-urgent">⚡ Только срочные</label></div>
+  </div>
+
+  <div class="filter-group">
+    <div class="filter-label">Источники</div>
+    <div id="f-sources"></div>
+  </div>
+
+  <div class="filter-group">
+    <div class="filter-label">Отображение времени</div>
+    <div class="checkbox-row"><input type="checkbox" id="f-exact-time"><label for="f-exact-time">Показывать точную дату и время</label></div>
+  </div>
+
+  <div class="filter-group">
+    <div class="filter-label">Быстрый поиск</div>
+    <input type="text" id="f-search" placeholder="Ключевые слова…">
+  </div>
+
+  <div class="filter-group">
+    <div class="filter-label">Мои сохранённые фильтры</div>
+    <div id="savedFiltersList"></div>
+    <button class="icon-btn" style="width:100%; margin-top:8px" onclick="saveCurrentFilter()">💾 Сохранить текущие фильтры как…</button>
+  </div>
+
+  <button class="primary-btn" onclick="applyFilters()">Применить</button>
+  <button class="icon-btn" style="width:100%; margin-top:8px" onclick="resetFilters()">Сбросить фильтры</button>
+</div>
+
+<script>
+  const SUPABASE_URL = "https://cwewzmaslrmsttsunggq.supabase.co";
+  const SUPABASE_KEY = "sb_publishable_onQFze4pYIgS8elK-_QoVw_-FQM0IBD";
+
+  const tg = window.Telegram?.WebApp;
+  let authToken = null;
+
+  if (tg) {
+    tg.ready();
+    tg.expand();
+    applyTelegramTheme(tg.themeParams);
+    tg.BackButton.onClick(() => showView('feedView'));
+    authenticateWithTelegram();
+  }
+
+  async function authenticateWithTelegram() {
+    try {
+      const res = await fetch(`${SUPABASE_URL}/functions/v1/auth`, {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          apikey: SUPABASE_KEY,
+          Authorization: `Bearer ${SUPABASE_KEY}`,
+        },
+        body: JSON.stringify({ initData: tg.initData }),
+      });
+      const data = await res.json();
+      if (data.token) {
+        authToken = data.token;
+        localStorage.setItem('auth_token', data.token);
+        localStorage.setItem('auth_user_id', data.user.id);
+        await loadHiddenClients();
+        await loadSavedFilters();
+        loadOrders(true);
+      }
+    } catch (e) {
+      console.error('Auth error:', e);
+    }
+  }
+
+  function applyTelegramTheme(theme) {
+    if (!theme) return;
+    const root = document.documentElement.style;
+    if (theme.bg_color) root.setProperty('--bg-color', theme.bg_color);
+    if (theme.text_color) root.setProperty('--text-color', theme.text_color);
+    if (theme.hint_color) root.setProperty('--hint-color', theme.hint_color);
+    if (theme.link_color) root.setProperty('--link-color', theme.link_color);
+    if (theme.button_color) root.setProperty('--button-color', theme.button_color);
+    if (theme.button_text_color) root.setProperty('--button-text-color', theme.button_text_color);
+    if (theme.secondary_bg_color) root.setProperty('--secondary-bg-color', theme.secondary_bg_color);
+  }
+
+  function showView(id) {
+    document.querySelectorAll('.view').forEach(v => v.classList.remove('active'));
+    document.getElementById(id).classList.add('active');
+    if (tg) {
+      if (id === 'feedView') tg.BackButton.hide();
+      else tg.BackButton.show();
+    }
+  }
+
+  // ---------- форматирование ----------
+  const CATEGORY_META = {
+    video_editing: { icon: '🎬', label: 'Видеомонтаж' },
+    ai: { icon: '🤖', label: 'AI' },
+    design: { icon: '🎨', label: 'Дизайн' },
+    development: { icon: '💻', label: 'Разработка' },
+    marketing: { icon: '📈', label: 'Маркетинг' },
+  };
+  const LANG_COMPACT = { en: 'EN 🇬🇧', uk: 'UA 🇺🇦', ru: 'RU 🏳️' };
+
+  function categoryBadgesHtml(order) {
+    const cats = order.categories || [];
+    return cats.map(c => {
+      const meta = CATEGORY_META[c];
+      if (!meta) return '';
+      return `<span class="badge badge-category">${meta.icon} ${meta.label}</span>`;
+    }).join('');
+  }
+
+  function langBadgeHtml(lang) {
+    const label = LANG_COMPACT[lang];
+    if (!label) return '';
+    return `<span class="badge badge-lang">${label}</span>`;
+  }
+
+  function priceBadgeHtml(order) {
+    let text;
+    if (order.price) {
+      text = `${order.price} ${order.currency || ''}`.trim();
+    } else {
+      const combined = `${order.title} ${order.description}`.toLowerCase();
+      text = /договорн|обсужда|negotiable/.test(combined) ? 'Договорная' : 'Не указана';
+    }
+    return `<span class="badge badge-price">💰 ${escapeHtml(text)}</span>`;
+  }
+
+  function requirementBadgesHtml(order) {
+    const items = [];
+    if (order.has_test_task) items.push('📝 Тестовое задание');
+    if (order.requires_portfolio) items.push('📂 Нужно портфолио');
+    if (order.is_urgent) items.push('⚡ Срочно');
+    if (order.is_remote) items.push('🌍 Удалённо');
+    return items.map(t => `<span class="badge badge-requirement">${t}</span>`).join('');
+  }
+
+  function formatRelativeTime(dateStr) {
+    if (!dateStr) return '';
+    const date = new Date(dateStr);
+    const diffMs = Date.now() - date.getTime();
+    const diffMin = Math.floor(diffMs / 60000);
+    const diffHour = Math.floor(diffMin / 60);
+    const diffDay = Math.floor(diffHour / 24);
+    if (diffMin < 1) return 'только что';
+    if (diffMin < 60) return `${diffMin} мин. назад`;
+    if (diffHour < 24) return `${diffHour} ч. назад`;
+    if (diffDay === 1) return 'вчера';
+    if (diffDay < 7) return `${diffDay} дн. назад`;
+    return date.toLocaleDateString('ru-RU', { day: 'numeric', month: 'short' });
+  }
+
+  function formatExactTime(dateStr) {
+    if (!dateStr) return '—';
+    return new Date(dateStr).toLocaleString('ru-RU', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' });
+  }
+
+  function formatOrderTime(order) {
+    if (!order.published_at) return '';
+    return filters.exactTime ? formatExactTime(order.published_at) : formatRelativeTime(order.published_at);
+  }
+
+  function escapeHtml(str) {
+    const div = document.createElement('div');
+    div.textContent = str || '';
+    return div.innerHTML;
+  }
+
+  // ---------- источники (объединение + бейджи) ----------
+  function sourceEntries(order) {
+    const list = order.order_sources || [];
+    const seenWeb = new Map();
+    let telegramEntry = null;
+    for (const s of list) {
+      const platform = s.source?.platform;
+      if (platform === 'telegram') {
+        if (!telegramEntry) telegramEntry = s;
+      } else {
+        const name = s.source?.name || '—';
+        if (!seenWeb.has(name)) seenWeb.set(name, s);
+      }
+    }
+    const entries = [];
+    if (telegramEntry) entries.push({ label: '🟦 Telegram', url: telegramEntry.original_url, css: 'tg-badge' });
+    for (const s of seenWeb.values()) {
+      entries.push({ label: `🌐 ${s.source?.name || '—'}`, url: s.original_url, css: 'web-badge' });
+    }
+    return entries;
+  }
+
+  function sourceBadgesHtml(order) {
+    const entries = sourceEntries(order);
+    return entries.map(e => `<span class="source-badge ${e.css}" onclick="event.stopPropagation(); window.open('${e.url}', '_blank')">${e.label}</span>`).join('');
+  }
+
+  const SCAM_LABELS = {
+    upfront_payment: 'просят предоплату/взнос',
+    sensitive_data_request: 'просят банковские/паспортные данные',
+    unrealistic_promise: 'нереалистичное обещание заработка',
+  };
+
+  function scamWarningHtml(order) {
+    if (!order.scam_reasons || !order.scam_reasons.length) return '';
+    const reasons = order.scam_reasons.map(r => SCAM_LABELS[r] || r).join(', ');
+    return `<div class="badge badge-scam">⚠️ Возможный скам: ${escapeHtml(reasons)}</div>`;
+  }
+
+  // ---------- сохранённые фильтры ----------
+  async function loadSavedFilters() {
+    if (!authToken) return;
+    try {
+      const res = await fetch(`${SUPABASE_URL}/rest/v1/saved_filters?select=id,name,filter_json&order=created_at.asc`, {
+        headers: { apikey: SUPABASE_KEY, Authorization: `Bearer ${authToken}` },
+      });
+      const rows = await res.json();
+      renderSavedFiltersList(rows);
+    } catch (e) {
+      console.error('loadSavedFilters error:', e);
+    }
+  }
+
+  function renderSavedFiltersList(rows) {
+    const container = document.getElementById('savedFiltersList');
+    if (!container) return;
+    if (!rows || !rows.length) {
+      container.innerHTML = `<div style="font-size:13px; color: var(--hint-color)">Пока нет сохранённых фильтров</div>`;
+      return;
+    }
+    container.innerHTML = rows.map(f => `
+      <div class="checkbox-row" style="justify-content:space-between">
+        <span onclick="applySavedFilter('${f.id}')" style="flex:1; cursor:pointer; font-weight:600">${escapeHtml(f.name || 'Без названия')}</span>
+        <button class="icon-btn" onclick="deleteSavedFilter('${f.id}')">🗑</button>
+      </div>
+    `).join('');
+    window.__savedFiltersCache = rows;
+  }
+
+  function applySavedFilter(id) {
+    const f = (window.__savedFiltersCache || []).find(x => x.id === id);
+    if (!f) return;
+    filters = { ...defaultFilters(), ...f.filter_json };
+    saveFilters();
+    fillFilterFormFromState();
+    showView('feedView');
+    loadOrders(true);
+  }
+
+  async function deleteSavedFilter(id) {
+    if (!authToken) return;
+    try {
+      await fetch(`${SUPABASE_URL}/rest/v1/saved_filters?id=eq.${id}`, {
+        method: 'DELETE',
+        headers: { apikey: SUPABASE_KEY, Authorization: `Bearer ${authToken}` },
+      });
+      loadSavedFilters();
+    } catch (e) {
+      console.error('deleteSavedFilter error:', e);
+    }
+  }
+
+  function saveCurrentFilter() {
+    if (!authToken) {
+      if (tg) tg.showAlert('Подождите, идёт авторизация…');
+      return;
+    }
+    const current = readFiltersFromForm();
+    const name = prompt('Название фильтра, например «Видеомонтаж»:');
+    if (!name) return;
+    (async () => {
+      try {
+        await fetch(`${SUPABASE_URL}/rest/v1/saved_filters`, {
+          method: 'POST',
+          headers: {
+            apikey: SUPABASE_KEY,
+            Authorization: `Bearer ${authToken}`,
+            'Content-Type': 'application/json',
+          },
+          body: JSON.stringify({ user_id: localStorage.getItem('auth_user_id'), name, filter_json: current }),
+        });
+        loadSavedFilters();
+      } catch (e) {
+        console.error('saveCurrentFilter error:', e);
+      }
+    })();
+  }
+
+  function readFiltersFromForm() {
+    return {
+      category: document.getElementById('f-category').value,
+      languages: ['ru', 'en', 'uk'].filter(l => document.getElementById(`f-lang-${l}`).checked),
+      priceFrom: document.getElementById('f-price-from').value ? Number(document.getElementById('f-price-from').value) : null,
+      priceTo: document.getElementById('f-price-to').value ? Number(document.getElementById('f-price-to').value) : null,
+      noPortfolio: document.getElementById('f-no-portfolio').checked,
+      noTest: document.getElementById('f-no-test').checked,
+      urgent: document.getElementById('f-urgent').checked,
+      search: document.getElementById('f-search').value.trim(),
+      sources: [...document.querySelectorAll('#f-sources input[type="checkbox"]:checked')].map(cb => cb.value),
+      exactTime: document.getElementById('f-exact-time').checked,
+    };
+  }
+
+  // ---------- скрытие заказчика ----------
+  let hiddenClientKeys = new Set();
+
+  function getContactKey(contact) {
+    if (!contact) return null;
+    if (contact.telegram) return `tg:${contact.telegram.replace('@','').toLowerCase()}`;
+    if (contact.email) return `email:${contact.email.toLowerCase()}`;
+    if (contact.link) return `link:${contact.link.toLowerCase()}`;
+    return null;
+  }
+
+  function parseContact(order) {
+    try { return order.client_contact ? JSON.parse(order.client_contact) : null; } catch { return null; }
+  }
+
+  async function loadHiddenClients() {
+    if (!authToken) return;
+    try {
+      const res = await fetch(`${SUPABASE_URL}/rest/v1/hidden_clients?select=contact_key`, {
+        headers: { apikey: SUPABASE_KEY, Authorization: `Bearer ${authToken}` },
+      });
+      if (!res.ok) return;
+      const rows = await res.json();
+      hiddenClientKeys = new Set(rows.map(r => r.contact_key));
+    } catch (e) {
+      console.error('loadHiddenClients error:', e);
+    }
+  }
+
+  async function hideClient(orderId) {
+    const order = ordersCache[orderId];
+    const contact = parseContact(order);
+    const key = getContactKey(contact);
+    if (!key) {
+      if (tg) tg.showAlert('У этого заказа нет контакта, по которому можно скрыть заказчика');
+      return;
+    }
+    if (!authToken) {
+      if (tg) tg.showAlert('Подождите, идёт авторизация…');
+      return;
+    }
+    const label = contact.telegram || contact.email || contact.link || key;
+    try {
+      await fetch(`${SUPABASE_URL}/rest/v1/hidden_clients`, {
+        method: 'POST',
+        headers: {
+          apikey: SUPABASE_KEY,
+          Authorization: `Bearer ${authToken}`,
+          'Content-Type': 'application/json',
+          Prefer: 'resolution=ignore-duplicates',
+        },
+        body: JSON.stringify({ user_id: localStorage.getItem('auth_user_id'), contact_key: key, label }),
+      });
+      hiddenClientKeys.add(key);
+      showView('feedView');
+      loadOrders(true);
+    } catch (e) {
+      console.error('hideClient error:', e);
+    }
+  }
+
+  async function loadBlacklistView() {
+    const container = document.getElementById('blacklistContent');
+    container.innerHTML = '<div class="loading-spinner"></div>';
+    if (!authToken) {
+      container.innerHTML = '<div class="empty">Подождите, идёт авторизация…</div>';
+      return;
+    }
+    try {
+      const res = await fetch(`${SUPABASE_URL}/rest/v1/hidden_clients?select=id,contact_key,label&order=created_at.desc`, {
+        headers: { apikey: SUPABASE_KEY, Authorization: `Bearer ${authToken}` },
+      });
+      const rows = await res.json();
+      if (!rows.length) {
+        container.innerHTML = '<div class="empty">Чёрный список пуст</div>';
+        return;
+      }
+      container.innerHTML = rows.map(r => `
+        <div class="card" style="cursor:default">
+          <div class="card-title">${escapeHtml(r.label || r.contact_key)}</div>
+          <button class="primary-btn" style="background: var(--secondary-bg-color); color: var(--text-color)" onclick="unhideClient('${r.id}', '${r.contact_key}')">↩️ Вернуть заказчика</button>
+        </div>
+      `).join('');
+    } catch (e) {
+      container.innerHTML = '<div class="empty">Ошибка загрузки</div>';
+    }
+  }
+
+  async function unhideClient(id, contactKey) {
+    try {
+      await fetch(`${SUPABASE_URL}/rest/v1/hidden_clients?id=eq.${id}`, {
+        method: 'DELETE',
+        headers: { apikey: SUPABASE_KEY, Authorization: `Bearer ${authToken}` },
+      });
+      hiddenClientKeys.delete(contactKey);
+      loadBlacklistView();
+    } catch (e) {
+      console.error('unhideClient error:', e);
+    }
+  }
+
+  // ---------- отклики ----------
+  function getRespondedSet() {
+    try { return new Set(JSON.parse(localStorage.getItem('responded_orders')) || []); }
+    catch { return new Set(); }
+  }
+  function saveRespondedSet(set) {
+    localStorage.setItem('responded_orders', JSON.stringify([...set]));
+  }
+  function toggleResponded(orderId) {
+    const set = getRespondedSet();
+    if (set.has(orderId)) set.delete(orderId); else set.add(orderId);
+    saveRespondedSet(set);
+    if (ordersCache[orderId]) ordersCache[orderId].responded = set.has(orderId);
+    openDetail(orderId);
+    renderFeedGrayOut();
+  }
+  function renderFeedGrayOut() {
+    document.querySelectorAll('#feed .card').forEach(card => {
+      const onclick = card.getAttribute('onclick') || '';
+      const match = onclick.match(/openDetail\('([^']+)'\)/);
+      if (!match) return;
+      card.style.opacity = getRespondedSet().has(match[1]) ? '0.45' : '1';
+    });
+  }
+
+  // ---------- состояние ----------
+  const PAGE_SIZE = 20;
+  let offset = 0;
+  let ordersCache = {};
+  let filters = loadFilters();
+  let isLoadingMore = false;
+  let noMoreOrders = false;
+  let telegramSourceIds = [];
+
+  function loadFilters() {
+    try {
+      return { ...defaultFilters(), ...(JSON.parse(localStorage.getItem('freelance_filters')) || {}) };
+    } catch { return defaultFilters(); }
+  }
+  function defaultFilters() {
+    return { category: '', languages: [], priceFrom: null, priceTo: null, noPortfolio: false, noTest: false, urgent: false, sources: [], search: '', exactTime: false };
+  }
+  function saveFilters() {
+    localStorage.setItem('freelance_filters', JSON.stringify(filters));
+  }
+
+  function fillFilterFormFromState() {
+    document.getElementById('f-category').value = filters.category || '';
+    document.getElementById('f-lang-ru').checked = filters.languages.includes('ru');
+    document.getElementById('f-lang-en').checked = filters.languages.includes('en');
+    document.getElementById('f-lang-uk').checked = filters.languages.includes('uk');
+    document.getElementById('f-price-from').value = filters.priceFrom ?? '';
+    document.getElementById('f-price-to').value = filters.priceTo ?? '';
+    document.getElementById('f-no-portfolio').checked = filters.noPortfolio;
+    document.getElementById('f-no-test').checked = filters.noTest;
+    document.getElementById('f-urgent').checked = filters.urgent;
+    document.getElementById('f-search').value = filters.search || '';
+    document.getElementById('f-exact-time').checked = !!filters.exactTime;
+    document.querySelectorAll('#f-sources input[type="checkbox"]').forEach(cb => {
+      cb.checked = filters.sources.includes(cb.value);
+    });
+  }
+
+  function applyFilters() {
+    filters = readFiltersFromForm();
+    saveFilters();
+    showView('feedView');
+    loadOrders(true);
+  }
+
+  function resetFilters() {
+    filters = defaultFilters();
+    saveFilters();
+    fillFilterFormFromState();
+    showView('feedView');
+    loadOrders(true);
+  }
+
+  // ---------- источники для фильтра (Telegram сгруппирован) ----------
+  async function loadSourcesIntoFilter() {
+    const res = await fetch(`${SUPABASE_URL}/rest/v1/sources?select=id,name,platform&active=eq.true`, {
+      headers: { apikey: SUPABASE_KEY, Authorization: `Bearer ${SUPABASE_KEY}` },
+    });
+    if (!res.ok) return;
+    const sources = await res.json();
+    telegramSourceIds = sources.filter(s => s.platform === 'telegram').map(s => s.id);
+    const webSources = sources.filter(s => s.platform !== 'telegram');
+
+    let html = '';
+    if (telegramSourceIds.length) {
+      html += `
+        <div class="checkbox-row">
+          <input type="checkbox" id="src-telegram-group" value="telegram-group">
+          <label for="src-telegram-group">🟦 Telegram</label>
+        </div>
+      `;
+    }
+    webSources.forEach(s => {
+      html += `
+        <div class="checkbox-row">
+          <input type="checkbox" id="src-${s.id}" value="${s.id}">
+          <label for="src-${s.id}">🌐 ${escapeHtml(s.name)}</label>
+        </div>
+      `;
+    });
+    document.getElementById('f-sources').innerHTML = html;
+    fillFilterFormFromState();
+  }
+
+  function expandSourceFilterIds() {
+    const ids = [];
+    for (const v of filters.sources) {
+      if (v === 'telegram-group') ids.push(...telegramSourceIds);
+      else ids.push(v);
+    }
+    return ids;
+  }
+
+  // ---------- карточки / лента ----------
+  function renderCard(order, index) {
+    ordersCache[order.id] = order;
+    const responded = getRespondedSet().has(order.id);
+    return `
+      <div class="card" style="opacity:${responded ? 0.45 : 1}; animation-delay:${Math.min(index * 40, 300)}ms" onclick="openDetail('${order.id}')">
+        <div class="card-top-row">
+          ${priceBadgeHtml(order)}
+          ${categoryBadgesHtml(order)}
+        </div>
+        <div class="card-title">${escapeHtml(order.title)}</div>
+        ${scamWarningHtml(order)}
+        <div class="card-desc">${escapeHtml(order.description)}</div>
+        <div class="card-badges-row">${requirementBadgesHtml(order)}</div>
+        <div class="card-meta-row">
+          ${sourceBadgesHtml(order)}
+          ${langBadgeHtml(order.language)}
+          <span class="card-time">${formatOrderTime(order)}</span>
+        </div>
+      </div>
+    `;
+  }
+
+  function renderSkeletons(n) {
+    let html = '';
+    for (let i = 0; i < n; i++) {
+      html += `
+        <div class="skeleton-card">
+          <div class="skeleton-line w40"></div>
+          <div class="skeleton-line w90"></div>
+          <div class="skeleton-line w60"></div>
+        </div>
+      `;
+    }
+    return html;
+  }
+
+  function buildQuery() {
+    const sourceIds = expandSourceFilterIds();
+    const useSourceFilter = sourceIds.length > 0;
+    const embed = useSourceFilter
+      ? `order_sources!inner(original_url,source:sources(name,platform))`
+      : `order_sources(original_url,source:sources(name,platform))`;
+    const params = [`select=*,${embed}`, `order=published_at.desc`, `limit=${PAGE_SIZE}`, `offset=${offset}`];
+    if (filters.category) params.push(`categories=cs.{${filters.category}}`);
+    if (filters.languages.length) params.push(`language=in.(${filters.languages.join(',')})`);
+    if (filters.priceFrom != null) params.push(`price=gte.${filters.priceFrom}`);
+    if (filters.priceTo != null) params.push(`price=lte.${filters.priceTo}`);
+    if (filters.noPortfolio) params.push(`requires_portfolio=eq.false`);
+    if (filters.noTest) params.push(`has_test_task=eq.false`);
+    if (filters.urgent) params.push(`is_urgent=eq.true`);
+    if (useSourceFilter) params.push(`order_sources.source_id=in.(${sourceIds.join(',')})`);
+    if (filters.search) {
+      const q = filters.search.replace(/[,()]/g, '');
+      params.push(`or=(title.ilike.*${q}*,description.ilike.*${q}*)`);
+    }
+    return params.join('&');
+  }
+
+  async function loadOrders(reset = false) {
+    if (reset) { offset = 0; noMoreOrders = false; }
+    if (noMoreOrders && !reset) return;
+    if (isLoadingMore) return;
+    isLoadingMore = true;
+
+    const feed = document.getElementById('feed');
+    if (reset) feed.innerHTML = renderSkeletons(4);
+    else document.getElementById('loadingMoreSpinner').style.display = 'block';
+
+    const url = `${SUPABASE_URL}/rest/v1/orders?${buildQuery()}`;
+    let res;
+    try {
+      res = await fetch(url, {
+        headers: { apikey: SUPABASE_KEY, Authorization: `Bearer ${SUPABASE_KEY}` },
+      });
+    } catch (e) {
+      document.getElementById('loadingMoreSpinner').style.display = 'none';
+      isLoadingMore = false;
+      feed.innerHTML = `<div class="empty">Ошибка сети: ${e.message}</div>`;
+      return;
+    }
+
+    document.getElementById('loadingMoreSpinner').style.display = 'none';
+    isLoadingMore = false;
+
+    if (!res.ok) {
+      feed.innerHTML = `<div class="empty">Ошибка загрузки: ${res.status}</div>`;
+      return;
+    }
+    const orders = await res.json();
+    if (reset) feed.innerHTML = '';
+
+    if (orders.length === 0 && offset === 0) {
+      feed.innerHTML = '<div class="empty">Заказов по этим фильтрам не найдено</div>';
+      noMoreOrders = true;
+      return;
+    }
+    if (orders.length < PAGE_SIZE) noMoreOrders = true;
+
+    const visibleOrders = orders.filter(o => {
+      const key = getContactKey(parseContact(o));
+      return !key || !hiddenClientKeys.has(key);
+    });
+
+    const startIndex = reset ? 0 : Object.keys(ordersCache).length;
+    feed.insertAdjacentHTML('beforeend', visibleOrders.map((o, i) => renderCard(o, i)).join(''));
+    offset += orders.length;
+  }
+
+  const observer = new IntersectionObserver((entries) => {
+    if (entries[0].isIntersecting) loadOrders(false);
+  }, { rootMargin: '200px' });
+  observer.observe(document.getElementById('sentinel'));
+
+  // ---------- детали заказа ----------
+  function openDetail(id) {
+    const order = ordersCache[id];
+    if (!order) return;
+
+    let contact = parseContact(order);
+
+    const contactHtml = contact
+      ? `<div class="contact-label">Контакты</div>` +
+        (contact.telegram ? `<div class="contact-row">Telegram: <a href="https://t.me/${escapeHtml(contact.telegram.replace('@',''))}" target="_blank">${escapeHtml(contact.telegram)}</a></div>` : '') +
+        (contact.email ? `<div class="contact-row">Email: <a href="mailto:${escapeHtml(contact.email)}">${escapeHtml(contact.email)}</a></div>` : '') +
+        (contact.link ? `<div class="contact-row">Ссылка: <a href="${contact.link}" target="_blank">${escapeHtml(contact.link)}</a></div>` : '')
+      : `<div class="contact-label">Контакты</div><div>Контакт не указан</div>`;
+
+    const responded = getRespondedSet().has(id);
+
+    const sources = sourceEntries(order);
+    let actionHtml;
+    if (sources.length <= 1) {
+      const url = sources[0]?.url || order.original_url;
+      actionHtml = `<button class="primary-btn" onclick="window.open('${url}', '_blank')">За работу!</button>`;
+    } else {
+      actionHtml = `
+        <div style="font-weight:700; margin:10px 0 8px; font-size:14px">За работу! Выберите источник:</div>
+        <div style="display:flex; gap:8px; flex-wrap:wrap; margin-bottom:8px">
+          ${sources.map(s => `<button class="source-action-btn ${s.css}" onclick="window.open('${s.url}', '_blank')">${s.label}</button>`).join('')}
+        </div>
+      `;
+    }
+
+    document.getElementById('detailContent').innerHTML = `
+      <div class="card-top-row">
+        ${priceBadgeHtml(order)}
+        ${categoryBadgesHtml(order)}
+      </div>
+      <div class="detail-title">${escapeHtml(order.title)}</div>
+      <div class="card-meta-row" style="margin-bottom:6px">
+        ${sourceBadgesHtml(order)}
+        ${langBadgeHtml(order.language)}
+        <span class="card-time">${formatOrderTime(order)}</span>
+      </div>
+      ${scamWarningHtml(order)}
+      <div class="card-badges-row">${requirementBadgesHtml(order)}</div>
+      <div class="detail-desc">${escapeHtml(order.description)}</div>
+      <div class="contact-block">${contactHtml}</div>
+      ${order.deadline_text ? `<div class="badge badge-requirement" style="margin-bottom:10px">⏰ Дедлайн: ${escapeHtml(order.deadline_text)}</div>` : ''}
+      ${actionHtml}
+      <button class="primary-btn" style="background: var(--secondary-bg-color); color: var(--text-color)" onclick="toggleResponded('${id}')">
+        ${responded ? '✅ Откликнулся (нажми, чтобы отменить)' : 'Отметить «Откликнулся»'}
+      </button>
+      ${contact ? `<button class="primary-btn" style="background: transparent; color: var(--danger-color)" onclick="if(tg && tg.showConfirm){tg.showConfirm('Скрыть все заказы этого заказчика?', ok => { if(ok) hideClient('${id}'); });} else if(confirm('Скрыть все заказы этого заказчика?')){ hideClient('${id}'); }">🚫 Скрыть заказчика</button>` : ''}
+    `;
+    showView('detailView');
+  }
+
+  // ---------- старт ----------
+  loadSourcesIntoFilter();
+  loadOrders(true);
+</script>
+</body>
+</html>

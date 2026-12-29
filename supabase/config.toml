@@ -1,0 +1,11 @@
+# mirrors the deployed JWT settings; admin-actions is only safe with verify_jwt = true
+[functions.auth]
+verify_jwt = false
+[functions.collect-orders]
+verify_jwt = true
+[functions.notify-orders]
+verify_jwt = true
+[functions.cleanup-orders]
+verify_jwt = true
+[functions.admin-actions]
+verify_jwt = true
