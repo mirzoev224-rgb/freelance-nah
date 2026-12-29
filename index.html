@@ -1,0 +1,1274 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Freelance Nah</title>
+<script src="https://telegram.org/js/telegram-web-app.js"></script>
+<style>
+  :root {
+    --bg-color: #ffffff;
+    --text-color: #0f0f0f;
+    --hint-color: #8e8e93;
+    --link-color: #2481cc;
+    --button-color: #2481cc;
+    --button-text-color: #ffffff;
+    --secondary-bg-color: #f4f4f6;
+    --border-color: rgba(0,0,0,0.06);
+    --price-color: #0ea968;
+    --price-bg: rgba(14,169,104,0.12);
+    --danger-color: #e5484d;
+    /* единая шкала скруглений на всё приложение, вместо 7 разных значений */
+    --radius-sm: 12px;
+    --radius-md: 16px;
+    --radius-full: 999px;
+  }
+  * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+  html { scroll-behavior: smooth; }
+  body {
+    margin: 0;
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+    background: var(--bg-color);
+    color: var(--text-color);
+    padding: 14px;
+    letter-spacing: -0.01em;
+  }
+  .view { display: none; }
+  .view.active { display: block; animation: fadeIn 0.25s ease; }
+  @keyframes fadeIn { from { opacity: 0; } to { opacity: 1; } }
+  @keyframes fadeInUp { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: translateY(0); } }
+  @keyframes shimmer { 0% { transform: translateX(-100%); } 100% { transform: translateX(100%); } }
+
+  .topbar { display: flex; justify-content: space-between; align-items: center; margin-bottom: 18px; flex-wrap: wrap; gap: 10px; }
+  h1 { font-size: 22px; font-weight: 700; margin: 0; letter-spacing: -0.02em; }
+  .icon-btn {
+    background: var(--secondary-bg-color);
+    border: none;
+    border-radius: var(--radius-sm);
+    padding: 12px 16px;
+    font-size: 14px;
+    font-weight: 500;
+    color: var(--text-color);
+    cursor: pointer;
+    transition: transform 0.12s ease, opacity 0.12s ease;
+    min-height: 40px;
+  }
+  .icon-btn:active { transform: scale(0.95); opacity: 0.8; }
+
+  .card {
+    background: var(--secondary-bg-color);
+    border: 1px solid var(--border-color);
+    border-radius: var(--radius-md);
+    padding: 16px;
+    margin-bottom: 12px;
+    cursor: pointer;
+    transition: transform 0.15s ease, box-shadow 0.15s ease, opacity 0.15s ease, filter 0.15s ease;
+    animation: fadeInUp 0.35s ease both;
+  }
+  .card:active { transform: scale(0.985); }
+  .card.responded {
+    opacity: 0.5;
+    filter: saturate(0.55);
+    background: var(--border-color);
+  }
+
+  .card-top-row { display: flex; justify-content: flex-start; align-items: flex-start; gap: 6px; margin-bottom: 10px; flex-wrap: wrap; }
+  .card-title { font-weight: 650; font-size: 16px; line-height: 1.35; margin-bottom: 8px; }
+  .card-desc {
+    font-size: 14px;
+    line-height: 1.45;
+    color: var(--text-color);
+    opacity: 0.85;
+    margin-bottom: 10px;
+    display: -webkit-box;
+    -webkit-line-clamp: 2;
+    -webkit-box-orient: vertical;
+    overflow: hidden;
+  }
+  .card-badges-row { display: flex; gap: 6px; margin-bottom: 10px; flex-wrap: wrap; }
+  .card-meta-row { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; font-size: 12px; color: var(--hint-color); }
+  .card-time { margin-left: auto; }
+
+  /* Единый стиль для всех "микробейджиков" (категория, язык, требования,
+     источник). Цвет фона/рамки берётся из переменных --badge-bg/--badge-border,
+     которые JS переключает в зависимости от реальной темы Telegram
+     (html.theme-dark / html.theme-light) — так бейдж остаётся видимым и в
+     тёмной, и в светлой теме, а не завязан на одну зашитую константу. */
+  :root {
+    --badge-bg: rgba(31, 44, 57, 1);
+    --badge-border: rgba(255, 255, 255, 0.08);
+  }
+  html.theme-light {
+    --badge-bg: rgba(223, 227, 234, 1);
+    --badge-border: rgba(0, 0, 0, 0.08);
+  }
+  .badge,
+  .source-badge {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    font-size: 13px;
+    font-weight: 600;
+    padding: 7px 13px;
+    border-radius: var(--radius-full);
+    white-space: nowrap;
+    line-height: 1.2;
+  }
+  .badge-price { background: var(--price-bg); color: var(--price-color); font-size: 14px; padding: 7px 13px; }
+  .badge-category { background: var(--badge-bg); border: 1px solid var(--badge-border); border-left: 3px solid var(--cat-accent, var(--badge-border)); color: var(--text-color); }
+  .badge-lang { background: var(--badge-bg); border: 1px solid var(--badge-border); color: var(--text-color); }
+  .badge-requirement { background: var(--badge-bg); border: 1px solid var(--badge-border); color: var(--text-color); }
+  .badge-urgent { background: rgba(245, 165, 36, 0.16); border: 1px solid rgba(245, 165, 36, 0.35); color: #F5A524; }
+  .badge-scam { background: rgba(229,72,77,0.12); color: var(--danger-color); font-size: 12.5px; padding: 8px 12px; border-radius: var(--radius-sm); width: 100%; margin-bottom: 10px; font-weight: 600; }
+  .badge-responded { background: rgba(14,169,104,0.14); color: var(--price-color); }
+
+  /* source-badge — единственный кликабельный тип бейджа (открывает ссылку на
+     исходный пост), поэтому у него увеличенный тач-таргет; остальные бейджи
+     чисто информационные, им это не нужно. */
+  .source-badge { cursor: pointer; transition: transform 0.12s ease; padding: 11px 15px; min-height: 40px; }
+  .source-badge:active { transform: scale(0.94); }
+  .tg-badge { background: linear-gradient(135deg, #2AABEE, #229ED9); color: #ffffff; }
+  .web-badge { background: var(--badge-bg); border: 1px solid var(--badge-border); color: var(--text-color); }
+
+  .primary-btn {
+    display: block;
+    background: var(--button-color);
+    color: var(--button-text-color);
+    border: none;
+    border-radius: var(--radius-md);
+    padding: 14px 16px;
+    font-size: 15px;
+    font-weight: 650;
+    width: 100%;
+    text-align: center;
+    margin-top: 8px;
+    cursor: pointer;
+    transition: transform 0.12s ease, opacity 0.12s ease;
+  }
+  .primary-btn:active { transform: scale(0.98); opacity: 0.92; }
+
+  .source-action-btn {
+    flex: 1;
+    min-width: 110px;
+    padding: 12px;
+    border-radius: var(--radius-sm);
+    border: none;
+    font-size: 13.5px;
+    font-weight: 600;
+    cursor: pointer;
+    transition: transform 0.12s ease;
+  }
+  .source-action-btn:active { transform: scale(0.96); }
+
+  .loading-spinner {
+    width: 22px; height: 22px;
+    border: 2.5px solid var(--border-color);
+    border-top-color: var(--button-color);
+    border-radius: 50%;
+    animation: spin 0.7s linear infinite;
+    margin: 20px auto;
+  }
+  @keyframes spin { to { transform: rotate(360deg); } }
+
+  .empty { text-align: center; color: var(--hint-color); padding: 60px 20px; font-size: 14px; }
+
+  .skeleton-card { background: var(--secondary-bg-color); border-radius: var(--radius-md); padding: 16px; margin-bottom: 12px; }
+  .skeleton-line { height: 12px; border-radius: 6px; background: var(--border-color); margin-bottom: 10px; position: relative; overflow: hidden; }
+  .skeleton-line::after {
+    content: ''; position: absolute; inset: 0;
+    background: linear-gradient(90deg, transparent, rgba(255,255,255,0.35), transparent);
+    animation: shimmer 1.3s infinite;
+  }
+  .skeleton-line.w60 { width: 60%; }
+  .skeleton-line.w40 { width: 40%; }
+  .skeleton-line.w90 { width: 90%; }
+
+  /* детали */
+  .detail-title { font-size: 21px; font-weight: 700; line-height: 1.3; margin-bottom: 10px; letter-spacing: -0.02em; }
+  .detail-desc { font-size: 15px; line-height: 1.55; white-space: pre-wrap; margin: 14px 0; }
+  .contact-block { font-size: 14px; margin-bottom: 16px; background: var(--secondary-bg-color); border-radius: var(--radius-md); padding: 14px; }
+  .contact-block a, .contact-block .contact-link-btn { color: var(--link-color); text-decoration: none; font-weight: 600; cursor: pointer; background: none; border: none; padding: 0; font-size: inherit; font-family: inherit; }
+  .contact-hint { font-size: 12px; color: var(--hint-color); margin-top: 2px; }
+  .contact-label { font-weight: 700; margin-bottom: 8px; font-size: 13px; text-transform: uppercase; letter-spacing: 0.03em; color: var(--hint-color); }
+  .contact-row { margin-bottom: 4px; }
+
+  /* фильтры */
+  .filter-group { margin-bottom: 22px; }
+  .filter-label { font-size: 13px; font-weight: 700; margin-bottom: 10px; text-transform: uppercase; letter-spacing: 0.03em; color: var(--hint-color); }
+  select, input[type="text"], input[type="number"] {
+    width: 100%;
+    padding: 12px;
+    border-radius: var(--radius-sm);
+    border: 1px solid var(--border-color);
+    background: var(--secondary-bg-color);
+    color: var(--text-color);
+    font-size: 14.5px;
+    margin-bottom: 6px;
+  }
+  .checkbox-row { display: flex; align-items: center; gap: 14px; margin-bottom: 10px; font-size: 14.5px; padding: 10px 18px; background: var(--secondary-bg-color); border-radius: var(--radius-sm); }
+  .checkbox-row input { width: 18px; height: 18px; margin: 0; flex-shrink: 0; }
+  .checkbox-row label { display: flex; align-items: center; gap: 8px; flex: 1; min-width: 0; }
+  .price-row { display: flex; gap: 8px; }
+  .price-row input { width: 50%; }
+
+  /* Единая система иконок: только Lucide SVG, никаких эмодзи. Все UI-иконки
+     одного размера, одной толщины обводки, currentColor — подстраиваются под
+     цвет текста контейнера (бейджа/кнопки) автоматически. Бренд-иконки
+     (.brand-icon, например логотип Telegram) идут заливкой, не обводкой. */
+  .ui-icon { flex-shrink: 0; vertical-align: -2px; }
+  .brand-icon { flex-shrink: 0; vertical-align: -2px; }
+  .icon-btn { display: inline-flex; align-items: center; gap: 6px; }
+
+  #sentinel { height: 1px; }
+</style>
+</head>
+<body>
+
+<script>
+  // Единая точка правды для всех UI-иконок — сырые пути из Lucide (ISC license),
+  // взяты как есть из lucide-icons/lucide без изменений. Обёртка icon()
+  // гарантирует одинаковый размер/обводку/цвет во всём приложении.
+  const ICONS = {
+    'video_editing': '<path d="m12.296 3.464 3.02 3.956" /><path d="M20.2 6 3 11l-.9-2.4c-.3-1.1.3-2.2 1.3-2.5l13.5-4c1.1-.3 2.2.3 2.5 1.3z" /><path d="M3 11h18v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z" /><path d="m6.18 5.276 3.1 3.899" />',
+    'ai': '<path d="M12 8V4H8" /><rect width="16" height="12" x="4" y="8" rx="2" /><path d="M2 14h2" /><path d="M20 14h2" /><path d="M15 13v2" /><path d="M9 13v2" />',
+    'design': '<path d="M12 22a1 1 0 0 1 0-20 10 9 0 0 1 10 9 5 5 0 0 1-5 5h-2.25a1.75 1.75 0 0 0-1.4 2.8l.3.4a1.75 1.75 0 0 1-1.4 2.8z" /><circle cx="13.5" cy="6.5" r=".5" fill="currentColor" /><circle cx="17.5" cy="10.5" r=".5" fill="currentColor" /><circle cx="6.5" cy="12.5" r=".5" fill="currentColor" /><circle cx="8.5" cy="7.5" r=".5" fill="currentColor" />',
+    'development': '<path d="m16 18 6-6-6-6" /><path d="m8 6-6 6 6 6" />',
+    'marketing': '<path d="M16 7h6v6" /><path d="m22 7-8.5 8.5-5-5L2 17" />',
+    'ban': '<circle cx="12" cy="12" r="10" /><path d="M4.929 4.929 19.07 19.071" />',
+    'star': '<path d="M11.525 2.295a.53.53 0 0 1 .95 0l2.31 4.679a2.123 2.123 0 0 0 1.595 1.16l5.166.756a.53.53 0 0 1 .294.904l-3.736 3.638a2.123 2.123 0 0 0-.611 1.878l.882 5.14a.53.53 0 0 1-.771.56l-4.618-2.428a2.122 2.122 0 0 0-1.973 0L6.396 21.01a.53.53 0 0 1-.77-.56l.881-5.139a2.122 2.122 0 0 0-.611-1.879L2.16 9.795a.53.53 0 0 1 .294-.906l5.165-.755a2.122 2.122 0 0 0 1.597-1.16z" />',
+    'settings': '<path d="M9.671 4.136a2.34 2.34 0 0 1 4.659 0 2.34 2.34 0 0 0 3.319 1.915 2.34 2.34 0 0 1 2.33 4.033 2.34 2.34 0 0 0 0 3.831 2.34 2.34 0 0 1-2.33 4.033 2.34 2.34 0 0 0-3.319 1.915 2.34 2.34 0 0 1-4.659 0 2.34 2.34 0 0 0-3.32-1.915 2.34 2.34 0 0 1-2.33-4.033 2.34 2.34 0 0 0 0-3.831A2.34 2.34 0 0 1 6.35 6.051a2.34 2.34 0 0 0 3.319-1.915" /><circle cx="12" cy="12" r="3" />',
+    'wrench': '<path d="M14.7 6.3a1 1 0 0 0 0 1.4l1.6 1.6a1 1 0 0 0 1.4 0l3.106-3.105c.32-.322.863-.22.983.218a6 6 0 0 1-8.259 7.057l-7.91 7.91a1 1 0 0 1-2.999-3l7.91-7.91a6 6 0 0 1 7.057-8.259c.438.12.54.662.219.984z" />',
+    'clipboard-list': '<rect width="8" height="4" x="8" y="2" rx="1" ry="1" /><path d="M16 4h2a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2h2" /><path d="M12 11h4" /><path d="M12 16h4" /><path d="M8 11h.01" /><path d="M8 16h.01" />',
+    'folder-open': '<path d="m6 14 1.5-2.9A2 2 0 0 1 9.24 10H20a2 2 0 0 1 1.94 2.5l-1.54 6a2 2 0 0 1-1.95 1.5H4a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h3.9a2 2 0 0 1 1.69.9l.81 1.2a2 2 0 0 0 1.67.9H18a2 2 0 0 1 2 2v2" />',
+    'zap': '<path d="M15.914 4a1.5 1.5 0 00-2.474-1.561l-9 9A1.5 1.5 0 005.5 14h4.002a.5.5 0 01.471.666L8.086 20a1.5 1.5 0 002.475 1.56l9-9A1.5 1.5 0 0018.5 10h-3.997a.5.5 0 01-.472-.667z" />',
+    'globe': '<circle cx="12" cy="12" r="10" /><path d="M12 2a14.5 14.5 0 0 0 0 20 14.5 14.5 0 0 0 0-20" /><path d="M2 12h20" />',
+    'check': '<circle cx="12" cy="12" r="10" /><path d="m9 12 2 2 4-4" />',
+    'clock': '<circle cx="12" cy="12" r="10" /><path d="M12 6v6l4 2" />',
+    'alert': '<path d="m21.73 18-8-14a2 2 0 0 0-3.48 0l-8 14A2 2 0 0 0 4 21h16a2 2 0 0 0 1.73-3" /><path d="M12 9v4" /><path d="M12 17h.01" />',
+    'banknote': '<rect width="20" height="12" x="2" y="6" rx="2" /><circle cx="12" cy="12" r="2" /><path d="M6 12h.01M18 12h.01" />',
+    'trash': '<path d="M10 11v6" /><path d="M14 11v6" /><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6" /><path d="M3 6h18" /><path d="M8 6V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2" />',
+    'undo': '<path d="M9 14 4 9l5-5" /><path d="M4 9h10.5a5.5 5.5 0 0 1 5.5 5.5a5.5 5.5 0 0 1-5.5 5.5H11" />',
+    'save': '<path d="M15.2 3a2 2 0 0 1 1.4.6l3.8 3.8a2 2 0 0 1 .6 1.4V19a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2z" /><path d="M17 21v-7a1 1 0 0 0-1-1H8a1 1 0 0 0-1 1v7" /><path d="M7 3v4a1 1 0 0 0 1 1h7" />',
+    'languages': '<path d="m5 8 6 6" /><path d="m4 14 6-6 2-3" /><path d="M2 5h12" /><path d="M7 2h1" /><path d="m22 22-5-10-5 10" /><path d="M14 18h6" />',
+    'user-x': '<path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2" /><circle cx="9" cy="7" r="4" /><line x1="17" x2="22" y1="8" y2="13" /><line x1="22" x2="17" y1="8" y2="13" />',
+  };
+  const BRAND_ICONS = {
+    'telegram': '<path d="M11.944 0A12 12 0 0 0 0 12a12 12 0 0 0 12 12 12 12 0 0 0 12-12A12 12 0 0 0 12 0a12 12 0 0 0-.056 0zm4.962 7.224c.1-.002.321.023.465.14a.506.506 0 0 1 .171.325c.016.093.036.306.02.472-.18 1.898-.962 6.502-1.36 8.627-.168.9-.499 1.201-.82 1.23-.696.065-1.225-.46-1.9-.902-1.056-.693-1.653-1.124-2.678-1.8-1.185-.78-.417-1.21.258-1.91.177-.184 3.247-2.977 3.307-3.23.007-.032.014-.15-.056-.212s-.174-.041-.249-.024c-.106.024-1.793 1.14-5.061 3.345-.48.33-.913.49-1.302.48-.428-.008-1.252-.241-1.865-.44-.752-.245-1.349-.374-1.297-.789.027-.216.325-.437.893-.663 3.498-1.524 5.83-2.529 6.998-3.014 3.332-1.386 4.025-1.627 4.476-1.635z"/>',
+  };
+  function icon(name, size) {
+    size = size || 15;
+    return `<svg class="ui-icon" width="${size}" height="${size}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">${ICONS[name] || ''}</svg>`;
+  }
+  function brandIcon(name, size) {
+    size = size || 15;
+    return `<svg class="brand-icon" width="${size}" height="${size}" viewBox="0 0 24 24" fill="currentColor" fill-rule="evenodd">${BRAND_ICONS[name] || ''}</svg>`;
+  }
+</script>
+
+<!-- ЭКРАН: ЛЕНТА -->
+<div id="feedView" class="view active">
+  <div class="topbar">
+    <h1>Freelance Nah</h1>
+    <div style="display:flex; gap:6px; flex-wrap:wrap; justify-content:flex-end">
+      <button class="icon-btn" onclick="showView('blacklistView'); loadBlacklistView()"><svg class="ui-icon" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10" /><path d="M4.929 4.929 19.07 19.071" /></svg> ЧС</button>
+      <button class="icon-btn" onclick="showView('favoritesView'); loadFavoritesView()"><svg class="ui-icon" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M11.525 2.295a.53.53 0 0 1 .95 0l2.31 4.679a2.123 2.123 0 0 0 1.595 1.16l5.166.756a.53.53 0 0 1 .294.904l-3.736 3.638a2.123 2.123 0 0 0-.611 1.878l.882 5.14a.53.53 0 0 1-.771.56l-4.618-2.428a2.122 2.122 0 0 0-1.973 0L6.396 21.01a.53.53 0 0 1-.77-.56l.881-5.139a2.122 2.122 0 0 0-.611-1.879L2.16 9.795a.53.53 0 0 1 .294-.906l5.165-.755a2.122 2.122 0 0 0 1.597-1.16z" /></svg> Избранные</button>
+      <button class="icon-btn" onclick="showView('filterView')"><svg class="ui-icon" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9.671 4.136a2.34 2.34 0 0 1 4.659 0 2.34 2.34 0 0 0 3.319 1.915 2.34 2.34 0 0 1 2.33 4.033 2.34 2.34 0 0 0 0 3.831 2.34 2.34 0 0 1-2.33 4.033 2.34 2.34 0 0 0-3.319 1.915 2.34 2.34 0 0 1-4.659 0 2.34 2.34 0 0 0-3.32-1.915 2.34 2.34 0 0 1-2.33-4.033 2.34 2.34 0 0 0 0-3.831A2.34 2.34 0 0 1 6.35 6.051a2.34 2.34 0 0 0 3.319-1.915" /><circle cx="12" cy="12" r="3" /></svg> Фильтры</button>
+      <button class="icon-btn" id="adminBtn" style="display:none" onclick="showView('adminView'); loadAdminView()"><svg class="ui-icon" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14.7 6.3a1 1 0 0 0 0 1.4l1.6 1.6a1 1 0 0 0 1.4 0l3.106-3.105c.32-.322.863-.22.983.218a6 6 0 0 1-8.259 7.057l-7.91 7.91a1 1 0 0 1-2.999-3l7.91-7.91a6 6 0 0 1 7.057-8.259c.438.12.54.662.219.984z" /></svg> Админ</button>
+    </div>
+  </div>
+  <div id="feed"></div>
+  <div id="sentinel"></div>
+  <div id="loadingMoreSpinner" class="loading-spinner" style="display:none"></div>
+</div>
+
+<!-- ЭКРАН: ЧЁРНЫЙ СПИСОК -->
+<div id="blacklistView" class="view">
+  <h1 style="margin-bottom:18px">Чёрный список</h1>
+  <div id="blacklistContent"></div>
+</div>
+
+<!-- ЭКРАН: ИЗБРАННОЕ -->
+<div id="favoritesView" class="view">
+  <h1 style="margin-bottom:18px; display:flex; align-items:center; gap:8px"><svg class="ui-icon" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M11.525 2.295a.53.53 0 0 1 .95 0l2.31 4.679a2.123 2.123 0 0 0 1.595 1.16l5.166.756a.53.53 0 0 1 .294.904l-3.736 3.638a2.123 2.123 0 0 0-.611 1.878l.882 5.14a.53.53 0 0 1-.771.56l-4.618-2.428a2.122 2.122 0 0 0-1.973 0L6.396 21.01a.53.53 0 0 1-.77-.56l.881-5.139a2.122 2.122 0 0 0-.611-1.879L2.16 9.795a.53.53 0 0 1 .294-.906l5.165-.755a2.122 2.122 0 0 0 1.597-1.16z" /></svg> Избранные</h1>
+  <div id="favoritesContent"></div>
+</div>
+
+<!-- ЭКРАН: АДМИН -->
+<div id="adminView" class="view">
+  <h1 style="margin-bottom:18px; display:flex; align-items:center; gap:8px"><svg class="ui-icon" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14.7 6.3a1 1 0 0 0 0 1.4l1.6 1.6a1 1 0 0 0 1.4 0l3.106-3.105c.32-.322.863-.22.983.218a6 6 0 0 1-8.259 7.057l-7.91 7.91a1 1 0 0 1-2.999-3l7.91-7.91a6 6 0 0 1 7.057-8.259c.438.12.54.662.219.984z" /></svg> Админ-панель</h1>
+  <div class="filter-label" style="margin-bottom:10px">Скрытые заказы</div>
+  <div id="adminOrdersContent" style="margin-bottom:24px"></div>
+  <div class="filter-label" style="margin-bottom:10px">Скрытые заказчики (глобально)</div>
+  <div id="adminClientsContent"></div>
+</div>
+
+<!-- ЭКРАН: ДЕТАЛИ -->
+<div id="detailView" class="view">
+  <div id="detailContent"></div>
+</div>
+
+<!-- ЭКРАН: ФИЛЬТРЫ -->
+<div id="filterView" class="view">
+  <h1 style="margin-bottom:18px">Фильтры</h1>
+
+  <div class="filter-group">
+    <div class="filter-label">Категория</div>
+    <select id="f-category">
+      <option value="">Все категории</option>
+      <option value="video_editing">Видеомонтаж</option>
+      <option value="ai">AI</option>
+      <option value="design">Дизайн</option>
+      <option value="development">Разработка</option>
+      <option value="marketing">Маркетинг</option>
+    </select>
+  </div>
+
+  <div class="filter-group">
+    <div class="filter-label">Язык заказа</div>
+    <div class="checkbox-row"><input type="checkbox" id="f-lang-ru" value="ru"><label for="f-lang-ru">🏳️ Русский</label></div>
+    <div class="checkbox-row"><input type="checkbox" id="f-lang-en" value="en"><label for="f-lang-en">🇬🇧 English</label></div>
+    <div class="checkbox-row"><input type="checkbox" id="f-lang-uk" value="uk"><label for="f-lang-uk">🇺🇦 Українська</label></div>
+  </div>
+
+  <div class="filter-group">
+    <div class="filter-label">Цена</div>
+    <div class="price-row">
+      <input type="number" id="f-price-from" placeholder="От">
+      <input type="number" id="f-price-to" placeholder="До">
+    </div>
+  </div>
+
+  <div class="filter-group">
+    <div class="filter-label">Требования</div>
+    <div class="checkbox-row"><input type="checkbox" id="f-no-portfolio"><label for="f-no-portfolio" style="display:flex; align-items:center; gap:8px"><svg class="ui-icon" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m6 14 1.5-2.9A2 2 0 0 1 9.24 10H20a2 2 0 0 1 1.94 2.5l-1.54 6a2 2 0 0 1-1.95 1.5H4a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h3.9a2 2 0 0 1 1.69.9l.81 1.2a2 2 0 0 0 1.67.9H18a2 2 0 0 1 2 2v2" /></svg> Без портфолио</label></div>
+    <div class="checkbox-row"><input type="checkbox" id="f-no-test"><label for="f-no-test" style="display:flex; align-items:center; gap:8px"><svg class="ui-icon" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect width="8" height="4" x="8" y="2" rx="1" ry="1" /><path d="M16 4h2a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2h2" /><path d="M12 11h4" /><path d="M12 16h4" /><path d="M8 11h.01" /><path d="M8 16h.01" /></svg> Без тестового</label></div>
+    <div class="checkbox-row"><input type="checkbox" id="f-urgent"><label for="f-urgent" style="display:flex; align-items:center; gap:8px"><svg class="ui-icon" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M15.914 4a1.5 1.5 0 00-2.474-1.561l-9 9A1.5 1.5 0 005.5 14h4.002a.5.5 0 01.471.666L8.086 20a1.5 1.5 0 002.475 1.56l9-9A1.5 1.5 0 0018.5 10h-3.997a.5.5 0 01-.472-.667z" /></svg> Только срочные</label></div>
+  </div>
+
+  <div class="filter-group">
+    <div class="filter-label">Источники</div>
+    <div id="f-sources"></div>
+  </div>
+
+  <div class="filter-group">
+    <div class="filter-label">Отображение времени</div>
+    <div class="checkbox-row"><input type="checkbox" id="f-exact-time"><label for="f-exact-time">Показывать точную дату и время</label></div>
+  </div>
+
+  <div class="filter-group">
+    <div class="filter-label">Быстрый поиск</div>
+    <input type="text" id="f-search" placeholder="Ключевые слова…">
+  </div>
+
+  <div class="filter-group">
+    <div class="filter-label">Мои сохранённые фильтры</div>
+    <div id="savedFiltersList"></div>
+    <button class="icon-btn" style="width:100%; margin-top:8px" onclick="saveCurrentFilter()"><svg class="ui-icon" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M15.2 3a2 2 0 0 1 1.4.6l3.8 3.8a2 2 0 0 1 .6 1.4V19a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2z" /><path d="M17 21v-7a1 1 0 0 0-1-1H8a1 1 0 0 0-1 1v7" /><path d="M7 3v4a1 1 0 0 0 1 1h7" /></svg> Сохранить текущие фильтры как…</button>
+  </div>
+
+  <button class="primary-btn" onclick="applyFilters()">Применить</button>
+  <button class="icon-btn" style="width:100%; margin-top:8px" onclick="resetFilters()">Сбросить фильтры</button>
+</div>
+
+<script>
+  const SUPABASE_URL = "https://cwewzmaslrmsttsunggq.supabase.co";
+  const SUPABASE_KEY = "sb_publishable_onQFze4pYIgS8elK-_QoVw_-FQM0IBD";
+
+  const tg = window.Telegram?.WebApp;
+  let authToken = null;
+  let isAdmin = false;
+
+  if (tg) {
+    tg.ready();
+    tg.expand();
+    applyTelegramTheme(tg.themeParams);
+    applyColorScheme();
+    tg.onEvent('themeChanged', () => {
+      applyTelegramTheme(tg.themeParams);
+      applyColorScheme();
+    });
+    tg.BackButton.onClick(() => showView('feedView'));
+    authenticateWithTelegram();
+  } else {
+    applyColorScheme();
+  }
+
+  async function authenticateWithTelegram() {
+    try {
+      const res = await fetch(`${SUPABASE_URL}/functions/v1/auth`, {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          apikey: SUPABASE_KEY,
+          Authorization: `Bearer ${SUPABASE_KEY}`,
+        },
+        body: JSON.stringify({ initData: tg.initData }),
+      });
+      const data = await res.json();
+      if (data.token) {
+        authToken = data.token;
+        localStorage.setItem('auth_token', data.token);
+        localStorage.setItem('auth_user_id', data.user.id);
+        await loadHiddenClients();
+        await loadSavedFilters();
+        await checkAdmin();
+        loadOrders(true);
+      }
+    } catch (e) {
+      console.error('Auth error:', e);
+    }
+  }
+
+  async function checkAdmin() {
+    if (!authToken) return;
+    try {
+      const res = await fetch(`${SUPABASE_URL}/functions/v1/admin-actions`, {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          apikey: SUPABASE_KEY,
+          Authorization: `Bearer ${authToken}`,
+        },
+        body: JSON.stringify({ action: 'whoami' }),
+      });
+      if (res.ok) {
+        const data = await res.json();
+        isAdmin = !!data.isAdmin;
+        const btn = document.getElementById('adminBtn');
+        if (btn) btn.style.display = isAdmin ? '' : 'none';
+      }
+    } catch (e) {
+      console.error('checkAdmin error:', e);
+    }
+  }
+
+  function applyTelegramTheme(theme) {
+    if (!theme) return;
+    const root = document.documentElement.style;
+    if (theme.bg_color) root.setProperty('--bg-color', theme.bg_color);
+    if (theme.text_color) root.setProperty('--text-color', theme.text_color);
+    if (theme.hint_color) root.setProperty('--hint-color', theme.hint_color);
+    if (theme.link_color) root.setProperty('--link-color', theme.link_color);
+    if (theme.button_color) root.setProperty('--button-color', theme.button_color);
+    if (theme.button_text_color) root.setProperty('--button-text-color', theme.button_text_color);
+    if (theme.secondary_bg_color) root.setProperty('--secondary-bg-color', theme.secondary_bg_color);
+  }
+
+  // Определяет тёмная сейчас тема или светлая и переключает html.theme-dark/theme-light —
+  // от этого зависят цвета микробейджиков (--badge-bg/--badge-border, см. CSS).
+  function applyColorScheme() {
+    let isDark;
+    if (tg && tg.colorScheme) {
+      isDark = tg.colorScheme === 'dark';
+    } else if (window.matchMedia) {
+      isDark = window.matchMedia('(prefers-color-scheme: dark)').matches;
+    } else {
+      isDark = true;
+    }
+    document.documentElement.classList.toggle('theme-dark', isDark);
+    document.documentElement.classList.toggle('theme-light', !isDark);
+  }
+
+  function showView(id) {
+    document.querySelectorAll('.view').forEach(v => v.classList.remove('active'));
+    document.getElementById(id).classList.add('active');
+    if (tg) {
+      if (id === 'feedView') tg.BackButton.hide();
+      else tg.BackButton.show();
+    }
+  }
+
+  
+
+  // ---------- форматирование ----------
+  const CATEGORY_META = {
+    video_editing: { icon: 'video_editing', label: 'Видеомонтаж', color: '#F2994A' },
+    ai: { icon: 'ai', label: 'AI', color: '#9B6DFF' },
+    design: { icon: 'design', label: 'Дизайн', color: '#FF6FA5' },
+    development: { icon: 'development', label: 'Разработка', color: '#4FA3FF' },
+    marketing: { icon: 'marketing', label: 'Маркетинг', color: '#2DD4BF' },
+  };
+  const LANG_COMPACT = { en: 'EN 🇬🇧', uk: 'UA 🇺🇦', ru: 'RU 🏳️' };
+
+  function categoryBadgesHtml(order) {
+    const cats = order.categories || [];
+    return cats.map(c => {
+      const meta = CATEGORY_META[c];
+      if (!meta) return '';
+      return `<span class="badge badge-category" style="--cat-accent:${meta.color}">${icon(meta.icon, 13)} ${meta.label}</span>`;
+    }).join('');
+  }
+
+  function langBadgeHtml(lang) {
+    const label = LANG_COMPACT[lang];
+    if (!label) return '';
+    return `<span class="badge badge-lang">${label}</span>`;
+  }
+
+  function priceBadgeHtml(order) {
+    let text;
+    if (order.price) {
+      text = `${order.price} ${order.currency || ''}`.trim();
+    } else {
+      const combined = `${order.title} ${order.description}`.toLowerCase();
+      text = /договорн|обсужда|negotiable/.test(combined) ? 'Договорная' : 'Не указана';
+    }
+    return `<span class="badge badge-price">${icon('banknote', 14)} ${escapeHtml(text)}</span>`;
+  }
+
+  function requirementBadgesHtml(order) {
+    const items = [];
+    if (order.has_test_task) items.push({ cls: 'badge-requirement', content: icon('clipboard-list', 13) + ' Тестовое задание' });
+    if (order.requires_portfolio) items.push({ cls: 'badge-requirement', content: icon('folder-open', 13) + ' Нужно портфолио' });
+    if (order.is_urgent) items.push({ cls: 'badge-urgent', content: icon('zap', 13) + ' Срочно' });
+    if (order.is_remote) items.push({ cls: 'badge-requirement', content: icon('globe', 13) + ' Удалённо' });
+    return items.map(t => `<span class="badge ${t.cls}">${t.content}</span>`).join('');
+  }
+
+  function formatRelativeTime(dateStr) {
+    if (!dateStr) return '';
+    const date = new Date(dateStr);
+    const diffMs = Date.now() - date.getTime();
+    const diffMin = Math.floor(diffMs / 60000);
+    const diffHour = Math.floor(diffMin / 60);
+    const diffDay = Math.floor(diffHour / 24);
+    if (diffMin < 1) return 'только что';
+    if (diffMin < 60) return `${diffMin} мин. назад`;
+    if (diffHour < 24) return `${diffHour} ч. назад`;
+    if (diffDay === 1) return 'вчера';
+    if (diffDay < 7) return `${diffDay} дн. назад`;
+    return date.toLocaleDateString('ru-RU', { day: 'numeric', month: 'short' });
+  }
+
+  function formatExactTime(dateStr) {
+    if (!dateStr) return '—';
+    return new Date(dateStr).toLocaleString('ru-RU', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' });
+  }
+
+  function formatOrderTime(order) {
+    if (!order.published_at) return '';
+    return filters.exactTime ? formatExactTime(order.published_at) : formatRelativeTime(order.published_at);
+  }
+
+  function escapeHtml(str) {
+  const div = document.createElement('div');
+  div.textContent = str || '';
+  return div.innerHTML;
+}
+
+function escapeJsString(str) {
+  return String(str || '')
+    .replace(/\\/g, '\\\\')
+    .replace(/'/g, "\\'")
+    .replace(/"/g, '&quot;');
+}
+
+function escJs(str) {
+  return String(str ?? '').replace(/\\/g, '\\\\').replace(/'/g, "\\'");
+}
+
+  // ---------- источники (объединение + бейджи) ----------
+  function sourceEntries(order) {
+    const list = order.order_sources || [];
+    const seenWeb = new Map();
+    let telegramEntry = null;
+    for (const s of list) {
+      const platform = s.source?.platform;
+      if (platform === 'telegram') {
+        if (!telegramEntry) telegramEntry = s;
+      } else {
+        const name = s.source?.name || '—';
+        if (!seenWeb.has(name)) seenWeb.set(name, s);
+      }
+    }
+    const entries = [];
+    if (telegramEntry) entries.push({ label: `${brandIcon('telegram', 13)} Telegram`, url: telegramEntry.original_url, css: 'tg-badge' });
+    for (const s of seenWeb.values()) {
+      entries.push({ label: `${icon('globe', 13)} ${s.source?.name || '—'}`, url: s.original_url, css: 'web-badge' });
+    }
+    return entries;
+  }
+
+  function sourceBadgesHtml(order) {
+    const entries = sourceEntries(order);
+    return entries.map(e => `<span class="source-badge ${e.css}" onclick="event.stopPropagation(); window.open('${escJs(e.url)}', '_blank')">${e.label}</span>`).join('');
+  }
+
+  const SCAM_LABELS = {
+    upfront_payment: 'просят предоплату/взнос',
+    sensitive_data_request: 'просят банковские/паспортные данные',
+    unrealistic_promise: 'нереалистичное обещание заработка',
+  };
+
+  function scamWarningHtml(order) {
+    if (!order.scam_reasons || !order.scam_reasons.length) return '';
+    const reasons = order.scam_reasons.map(r => SCAM_LABELS[r] || r).join(', ');
+    return `<div class="badge badge-scam">${icon('alert', 14)} Возможный скам: ${escapeHtml(reasons)}</div>`;
+  }
+
+  // ---------- сохранённые фильтры ----------
+  async function loadSavedFilters() {
+    if (!authToken) return;
+    try {
+      const res = await fetch(`${SUPABASE_URL}/rest/v1/saved_filters?select=id,name,filter_json&order=created_at.asc`, {
+        headers: { apikey: SUPABASE_KEY, Authorization: `Bearer ${authToken}` },
+      });
+      const rows = await res.json();
+      renderSavedFiltersList(rows);
+    } catch (e) {
+      console.error('loadSavedFilters error:', e);
+    }
+  }
+
+  function renderSavedFiltersList(rows) {
+    const container = document.getElementById('savedFiltersList');
+    if (!container) return;
+    if (!rows || !rows.length) {
+      container.innerHTML = `<div style="font-size:13px; color: var(--hint-color)">Пока нет сохранённых фильтров</div>`;
+      return;
+    }
+    container.innerHTML = rows.map(f => `
+      <div class="checkbox-row" style="justify-content:space-between">
+        <span onclick="applySavedFilter('${f.id}')" style="flex:1; cursor:pointer; font-weight:600">${escapeHtml(f.name || 'Без названия')}</span>
+        <button class="icon-btn" onclick="deleteSavedFilter('${f.id}')">${icon('trash', 15)}</button>
+      </div>
+    `).join('');
+    window.__savedFiltersCache = rows;
+  }
+
+  function applySavedFilter(id) {
+    const f = (window.__savedFiltersCache || []).find(x => x.id === id);
+    if (!f) return;
+    filters = { ...defaultFilters(), ...f.filter_json };
+    saveFilters();
+    fillFilterFormFromState();
+    showView('feedView');
+    loadOrders(true);
+  }
+
+  async function deleteSavedFilter(id) {
+    if (!authToken) return;
+    try {
+      await fetch(`${SUPABASE_URL}/rest/v1/saved_filters?id=eq.${id}`, {
+        method: 'DELETE',
+        headers: { apikey: SUPABASE_KEY, Authorization: `Bearer ${authToken}` },
+      });
+      loadSavedFilters();
+    } catch (e) {
+      console.error('deleteSavedFilter error:', e);
+    }
+  }
+
+  function saveCurrentFilter() {
+    if (!authToken) {
+      if (tg) tg.showAlert('Подождите, идёт авторизация…');
+      return;
+    }
+    const current = readFiltersFromForm();
+    const name = prompt('Название фильтра, например «Видеомонтаж»:');
+    if (!name) return;
+    (async () => {
+      try {
+        await fetch(`${SUPABASE_URL}/rest/v1/saved_filters`, {
+          method: 'POST',
+          headers: {
+            apikey: SUPABASE_KEY,
+            Authorization: `Bearer ${authToken}`,
+            'Content-Type': 'application/json',
+          },
+          body: JSON.stringify({ user_id: localStorage.getItem('auth_user_id'), name, filter_json: current }),
+        });
+        loadSavedFilters();
+      } catch (e) {
+        console.error('saveCurrentFilter error:', e);
+      }
+    })();
+  }
+
+  function readFiltersFromForm() {
+    return {
+      category: document.getElementById('f-category').value,
+      languages: ['ru', 'en', 'uk'].filter(l => document.getElementById(`f-lang-${l}`).checked),
+      priceFrom: document.getElementById('f-price-from').value ? Number(document.getElementById('f-price-from').value) : null,
+      priceTo: document.getElementById('f-price-to').value ? Number(document.getElementById('f-price-to').value) : null,
+      noPortfolio: document.getElementById('f-no-portfolio').checked,
+      noTest: document.getElementById('f-no-test').checked,
+      urgent: document.getElementById('f-urgent').checked,
+      search: document.getElementById('f-search').value.trim(),
+      sources: [...document.querySelectorAll('#f-sources input[type="checkbox"]:checked')].map(cb => cb.value),
+      exactTime: document.getElementById('f-exact-time').checked,
+    };
+  }
+
+  // ---------- скрытие заказчика ----------
+  let hiddenClientKeys = new Set();
+  let adminHiddenClientKeys = new Set();
+
+  // глобальный (для всех пользователей) список скрытых заказчиков — читается публично, без авторизации
+  async function loadAdminHiddenClients() {
+    try {
+      const res = await fetch(`${SUPABASE_URL}/rest/v1/admin_hidden_clients?select=contact_key`, {
+        headers: { apikey: SUPABASE_KEY, Authorization: `Bearer ${SUPABASE_KEY}` },
+      });
+      if (!res.ok) return;
+      const rows = await res.json();
+      adminHiddenClientKeys = new Set(rows.map(r => r.contact_key));
+    } catch (e) {
+      console.error('loadAdminHiddenClients error:', e);
+    }
+  }
+
+  function getContactKey(contact) {
+    if (!contact) return null;
+    if (contact.telegram) return `tg:${contact.telegram.replace('@','').toLowerCase()}`;
+    if (contact.email) return `email:${contact.email.toLowerCase()}`;
+    if (contact.link) return `link:${contact.link.toLowerCase()}`;
+    return null;
+  }
+
+  function parseContact(order) {
+    try { return order.client_contact ? JSON.parse(order.client_contact) : null; } catch { return null; }
+  }
+
+  async function loadHiddenClients() {
+    if (!authToken) return;
+    try {
+      const res = await fetch(`${SUPABASE_URL}/rest/v1/hidden_clients?select=contact_key`, {
+        headers: { apikey: SUPABASE_KEY, Authorization: `Bearer ${authToken}` },
+      });
+      if (!res.ok) return;
+      const rows = await res.json();
+      hiddenClientKeys = new Set(rows.map(r => r.contact_key));
+    } catch (e) {
+      console.error('loadHiddenClients error:', e);
+    }
+  }
+
+  async function hideClient(orderId) {
+    const order = ordersCache[orderId];
+    const contact = parseContact(order);
+    const key = getContactKey(contact);
+    if (!key) {
+      if (tg) tg.showAlert('У этого заказа нет контакта, по которому можно скрыть заказчика');
+      return;
+    }
+    if (!authToken) {
+      if (tg) tg.showAlert('Подождите, идёт авторизация…');
+      return;
+    }
+    const label = contact.telegram || contact.email || contact.link || key;
+    try {
+      await fetch(`${SUPABASE_URL}/rest/v1/hidden_clients`, {
+        method: 'POST',
+        headers: {
+          apikey: SUPABASE_KEY,
+          Authorization: `Bearer ${authToken}`,
+          'Content-Type': 'application/json',
+          Prefer: 'resolution=ignore-duplicates',
+        },
+        body: JSON.stringify({ user_id: localStorage.getItem('auth_user_id'), contact_key: key, label }),
+      });
+      hiddenClientKeys.add(key);
+      showView('feedView');
+      loadOrders(true);
+    } catch (e) {
+      console.error('hideClient error:', e);
+    }
+  }
+
+  async function loadBlacklistView() {
+    const container = document.getElementById('blacklistContent');
+    container.innerHTML = '<div class="loading-spinner"></div>';
+    if (!authToken) {
+      container.innerHTML = '<div class="empty">Подождите, идёт авторизация…</div>';
+      return;
+    }
+    try {
+      const res = await fetch(`${SUPABASE_URL}/rest/v1/hidden_clients?select=id,contact_key,label&order=created_at.desc`, {
+        headers: { apikey: SUPABASE_KEY, Authorization: `Bearer ${authToken}` },
+      });
+      const rows = await res.json();
+      if (!rows.length) {
+        container.innerHTML = '<div class="empty">Чёрный список пуст</div>';
+        return;
+      }
+      container.innerHTML = rows.map(r => `
+        <div class="card" style="cursor:default">
+          <div class="card-title">${escapeHtml(r.label || r.contact_key)}</div>
+          <button class="primary-btn" style="background: var(--secondary-bg-color); color: var(--text-color)" onclick="unhideClient('${r.id}', '${escJs(r.contact_key)}')">${icon('undo', 15)} Вернуть заказчика</button>
+        </div>
+      `).join('');
+    } catch (e) {
+      container.innerHTML = '<div class="empty">Ошибка загрузки</div>';
+    }
+  }
+
+  async function unhideClient(id, contactKey) {
+    try {
+      await fetch(`${SUPABASE_URL}/rest/v1/hidden_clients?id=eq.${id}`, {
+        method: 'DELETE',
+        headers: { apikey: SUPABASE_KEY, Authorization: `Bearer ${authToken}` },
+      });
+      hiddenClientKeys.delete(contactKey);
+      loadBlacklistView();
+    } catch (e) {
+      console.error('unhideClient error:', e);
+    }
+  }
+
+  // ---------- админ: скрытие для всех + панель отката ----------
+  async function callAdminAction(payload) {
+    const res = await fetch(`${SUPABASE_URL}/functions/v1/admin-actions`, {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+        apikey: SUPABASE_KEY,
+        Authorization: `Bearer ${authToken}`,
+      },
+      body: JSON.stringify(payload),
+    });
+    const data = await res.json().catch(() => ({}));
+    if (!res.ok) throw new Error(data.error || `HTTP ${res.status}`);
+    return data;
+  }
+
+  function adminHideOrder(orderId) {
+    if (!isAdmin || !authToken) return;
+    const proceed = async () => {
+      try {
+        await callAdminAction({ action: 'hide_order', orderId });
+        showView('feedView');
+        loadOrders(true);
+      } catch (e) {
+        if (tg) tg.showAlert('Ошибка: ' + e.message); else alert('Ошибка: ' + e.message);
+      }
+    };
+    const msg = 'Скрыть этот заказ для ВСЕХ пользователей? Вернуть можно из админ-панели.';
+    if (tg && tg.showConfirm) tg.showConfirm(msg, ok => { if (ok) proceed(); });
+    else if (confirm(msg)) proceed();
+  }
+
+  function adminHideClient(orderId) {
+    if (!isAdmin || !authToken) return;
+    const order = ordersCache[orderId];
+    const contact = parseContact(order);
+    const key = getContactKey(contact);
+    if (!key) {
+      if (tg) tg.showAlert('У этого заказа нет контакта, по которому можно скрыть заказчика');
+      return;
+    }
+    const label = contact.telegram || contact.email || contact.link || key;
+    const proceed = async () => {
+      try {
+        await callAdminAction({ action: 'hide_client', contactKey: key, label });
+        adminHiddenClientKeys.add(key);
+        showView('feedView');
+        loadOrders(true);
+      } catch (e) {
+        if (tg) tg.showAlert('Ошибка: ' + e.message); else alert('Ошибка: ' + e.message);
+      }
+    };
+    const msg = 'Скрыть ВСЕ заказы этого заказчика для ВСЕХ пользователей? Вернуть можно из админ-панели.';
+    if (tg && tg.showConfirm) tg.showConfirm(msg, ok => { if (ok) proceed(); });
+    else if (confirm(msg)) proceed();
+  }
+
+  async function loadAdminView() {
+    const ordersContainer = document.getElementById('adminOrdersContent');
+    const clientsContainer = document.getElementById('adminClientsContent');
+    ordersContainer.innerHTML = '<div class="loading-spinner"></div>';
+    clientsContainer.innerHTML = '';
+    if (!authToken) {
+      ordersContainer.innerHTML = '<div class="empty">Подождите, идёт авторизация…</div>';
+      return;
+    }
+    try {
+      const data = await callAdminAction({ action: 'list_hidden' });
+
+      ordersContainer.innerHTML = (data.orders && data.orders.length)
+        ? data.orders.map(o => `
+          <div class="card" style="cursor:default">
+            <div class="card-title">${escapeHtml(o.title)}</div>
+            <button class="primary-btn" style="background: var(--secondary-bg-color); color: var(--text-color)" onclick="adminRestoreOrder('${o.id}')">${icon('undo', 15)} Вернуть заказ</button>
+          </div>
+        `).join('')
+        : '<div class="empty">Скрытых заказов нет</div>';
+
+      clientsContainer.innerHTML = (data.clients && data.clients.length)
+        ? data.clients.map(c => `
+          <div class="card" style="cursor:default">
+            <div class="card-title">${escapeHtml(c.label || c.contact_key)}</div>
+            <button class="primary-btn" style="background: var(--secondary-bg-color); color: var(--text-color)" onclick="adminRestoreClient('${escJs(c.contact_key)}')">${icon('undo', 15)} Вернуть заказчика</button>
+          </div>
+        `).join('')
+        : '<div class="empty">Глобально скрытых заказчиков нет</div>';
+    } catch (e) {
+      ordersContainer.innerHTML = `<div class="empty">Ошибка загрузки: ${escapeHtml(e.message)}</div>`;
+    }
+  }
+
+  async function adminRestoreOrder(orderId) {
+    try {
+      await callAdminAction({ action: 'restore_order', orderId });
+      loadAdminView();
+    } catch (e) {
+      if (tg) tg.showAlert('Ошибка: ' + e.message); else alert('Ошибка: ' + e.message);
+    }
+  }
+
+  async function adminRestoreClient(contactKey) {
+    try {
+      await callAdminAction({ action: 'restore_client', contactKey });
+      adminHiddenClientKeys.delete(contactKey);
+      loadAdminView();
+    } catch (e) {
+      if (tg) tg.showAlert('Ошибка: ' + e.message); else alert('Ошибка: ' + e.message);
+    }
+  }
+
+  // ---------- отклики ----------
+  function getRespondedSet() {
+    try { return new Set(JSON.parse(localStorage.getItem('responded_orders')) || []); }
+    catch { return new Set(); }
+  }
+  function saveRespondedSet(set) {
+    localStorage.setItem('responded_orders', JSON.stringify([...set]));
+  }
+  function toggleResponded(orderId) {
+    const set = getRespondedSet();
+    const isResponded = !set.has(orderId);
+    if (isResponded) set.add(orderId); else set.delete(orderId);
+    saveRespondedSet(set);
+    if (ordersCache[orderId]) ordersCache[orderId].responded = isResponded;
+    updateCardRespondedState(orderId, isResponded);
+    if (document.getElementById('detailView').classList.contains('active')) {
+      openDetail(orderId);
+    }
+  }
+  function updateCardRespondedState(orderId, isResponded) {
+    document.querySelectorAll(`.card[data-order-id="${orderId}"]`).forEach(card => {
+      card.classList.toggle('responded', isResponded);
+      const badge = card.querySelector('.responded-badge');
+      if (badge) badge.style.display = isResponded ? 'inline-flex' : 'none';
+    });
+  }
+
+  // ---------- избранное ----------
+  function getFavoritesMap() {
+    try { return JSON.parse(localStorage.getItem('favorite_orders')) || {}; }
+    catch { return {}; }
+  }
+  function saveFavoritesMap(map) {
+    localStorage.setItem('favorite_orders', JSON.stringify(map));
+  }
+  function isFavorited(orderId) {
+    return !!getFavoritesMap()[orderId];
+  }
+  function toggleFavorite(orderId) {
+    const map = getFavoritesMap();
+    if (map[orderId]) {
+      delete map[orderId];
+    } else {
+      const order = ordersCache[orderId];
+      if (!order) return;
+      map[orderId] = order;
+    }
+    saveFavoritesMap(map);
+    openDetail(orderId);
+  }
+  function loadFavoritesView() {
+    const container = document.getElementById('favoritesContent');
+    const orders = Object.values(getFavoritesMap());
+    if (!orders.length) {
+      container.innerHTML = '<div class="empty">Пока нет избранных вакансий</div>';
+      return;
+    }
+    orders.sort((a, b) => new Date(b.published_at || 0) - new Date(a.published_at || 0));
+    container.innerHTML = orders.map((o, i) => renderCard(o, i)).join('');
+  }
+
+  // ---------- состояние ----------
+  const PAGE_SIZE = 20;
+  let offset = 0;
+  let ordersCache = {};
+  let filters = loadFilters();
+  let isLoadingMore = false;
+  let noMoreOrders = false;
+  let telegramSourceIds = [];
+
+  function loadFilters() {
+    try {
+      return { ...defaultFilters(), ...(JSON.parse(localStorage.getItem('freelance_filters')) || {}) };
+    } catch { return defaultFilters(); }
+  }
+  function defaultFilters() {
+    return { category: '', languages: [], priceFrom: null, priceTo: null, noPortfolio: false, noTest: false, urgent: false, sources: [], search: '', exactTime: false };
+  }
+  function saveFilters() {
+    localStorage.setItem('freelance_filters', JSON.stringify(filters));
+  }
+
+  function fillFilterFormFromState() {
+    document.getElementById('f-category').value = filters.category || '';
+    document.getElementById('f-lang-ru').checked = filters.languages.includes('ru');
+    document.getElementById('f-lang-en').checked = filters.languages.includes('en');
+    document.getElementById('f-lang-uk').checked = filters.languages.includes('uk');
+    document.getElementById('f-price-from').value = filters.priceFrom ?? '';
+    document.getElementById('f-price-to').value = filters.priceTo ?? '';
+    document.getElementById('f-no-portfolio').checked = filters.noPortfolio;
+    document.getElementById('f-no-test').checked = filters.noTest;
+    document.getElementById('f-urgent').checked = filters.urgent;
+    document.getElementById('f-search').value = filters.search || '';
+    document.getElementById('f-exact-time').checked = !!filters.exactTime;
+    document.querySelectorAll('#f-sources input[type="checkbox"]').forEach(cb => {
+      cb.checked = filters.sources.includes(cb.value);
+    });
+  }
+
+  function applyFilters() {
+    filters = readFiltersFromForm();
+    saveFilters();
+    showView('feedView');
+    loadOrders(true);
+  }
+
+  function resetFilters() {
+    filters = defaultFilters();
+    saveFilters();
+    fillFilterFormFromState();
+    showView('feedView');
+    loadOrders(true);
+  }
+
+  // ---------- источники для фильтра (Telegram сгруппирован) ----------
+  async function loadSourcesIntoFilter() {
+    const res = await fetch(`${SUPABASE_URL}/rest/v1/sources?select=id,name,platform&active=eq.true`, {
+      headers: { apikey: SUPABASE_KEY, Authorization: `Bearer ${SUPABASE_KEY}` },
+    });
+    if (!res.ok) return;
+    const sources = await res.json();
+    telegramSourceIds = sources.filter(s => s.platform === 'telegram').map(s => s.id);
+    const webSources = sources.filter(s => s.platform !== 'telegram');
+
+    let html = '';
+    if (telegramSourceIds.length) {
+      html += `
+        <div class="checkbox-row">
+          <input type="checkbox" id="src-telegram-group" value="telegram-group">
+          <label for="src-telegram-group" style="display:flex; align-items:center; gap:8px">${brandIcon('telegram', 15)} Telegram</label>
+        </div>
+      `;
+    }
+    webSources.forEach(s => {
+      html += `
+        <div class="checkbox-row">
+          <input type="checkbox" id="src-${s.id}" value="${s.id}">
+          <label for="src-${s.id}" style="display:flex; align-items:center; gap:8px">${icon('globe', 15)} ${escapeHtml(s.name)}</label>
+        </div>
+      `;
+    });
+    document.getElementById('f-sources').innerHTML = html;
+    fillFilterFormFromState();
+  }
+
+  function expandSourceFilterIds() {
+    const ids = [];
+    for (const v of filters.sources) {
+      if (v === 'telegram-group') ids.push(...telegramSourceIds);
+      else ids.push(v);
+    }
+    return ids;
+  }
+
+  // ---------- карточки / лента ----------
+  function renderCard(order, index) {
+    ordersCache[order.id] = order;
+    const responded = getRespondedSet().has(order.id);
+    return `
+      <div class="card ${responded ? 'responded' : ''}" data-order-id="${order.id}" style="animation-delay:${Math.min(index * 40, 300)}ms" onclick="openDetail('${order.id}')">
+        <div class="card-top-row">
+          ${priceBadgeHtml(order)}
+          ${categoryBadgesHtml(order)}
+        </div>
+        <div class="card-title">${escapeHtml(order.title)}</div>
+        ${scamWarningHtml(order)}
+        <div class="card-desc">${escapeHtml(order.description)}</div>
+        <div class="card-badges-row">${requirementBadgesHtml(order)}</div>
+        <div class="card-meta-row">
+          <span class="badge badge-responded responded-badge" style="display:${responded ? 'inline-flex' : 'none'}">${icon('check', 13)} Откликнулись</span>
+          ${sourceBadgesHtml(order)}
+          ${langBadgeHtml(order.language)}
+          <span class="card-time">${formatOrderTime(order)}</span>
+        </div>
+      </div>
+    `;
+  }
+
+  function renderSkeletons(n) {
+    let html = '';
+    for (let i = 0; i < n; i++) {
+      html += `
+        <div class="skeleton-card">
+          <div class="skeleton-line w40"></div>
+          <div class="skeleton-line w90"></div>
+          <div class="skeleton-line w60"></div>
+        </div>
+      `;
+    }
+    return html;
+  }
+
+  function buildQuery() {
+    const sourceIds = expandSourceFilterIds();
+    const useSourceFilter = sourceIds.length > 0;
+    const embed = useSourceFilter
+      ? `order_sources!inner(original_url,source:sources(name,platform))`
+      : `order_sources(original_url,source:sources(name,platform))`;
+    const params = [`select=*,${embed}`, `order=published_at.desc`, `limit=${PAGE_SIZE}`, `offset=${offset}`, `admin_hidden=eq.false`];
+    if (filters.category) {
+      params.push(`categories=cs.{${filters.category}}`);
+    } else {
+      params.push(`categories=ov.{${Object.keys(CATEGORY_META).join(',')}}`);
+    }
+    if (filters.languages.length) params.push(`language=in.(${filters.languages.join(',')})`);
+    if (filters.priceFrom != null) params.push(`price=gte.${filters.priceFrom}`);
+    if (filters.priceTo != null) params.push(`price=lte.${filters.priceTo}`);
+    if (filters.noPortfolio) params.push(`requires_portfolio=eq.false`);
+    if (filters.noTest) params.push(`has_test_task=eq.false`);
+    if (filters.urgent) params.push(`is_urgent=eq.true`);
+    if (useSourceFilter) params.push(`order_sources.source_id=in.(${sourceIds.join(',')})`);
+    if (filters.search) {
+      const q = filters.search.replace(/[,()]/g, '');
+      params.push(`or=(title.ilike.*${q}*,description.ilike.*${q}*)`);
+    }
+    return params.join('&');
+  }
+
+  async function loadOrders(reset = false) {
+    if (reset) { offset = 0; noMoreOrders = false; }
+    if (noMoreOrders && !reset) return;
+    if (isLoadingMore) return;
+    isLoadingMore = true;
+
+    const feed = document.getElementById('feed');
+    if (reset) feed.innerHTML = renderSkeletons(4);
+    else document.getElementById('loadingMoreSpinner').style.display = 'block';
+
+    const url = `${SUPABASE_URL}/rest/v1/orders?${buildQuery()}`;
+    let res;
+    try {
+      res = await fetch(url, {
+        headers: { apikey: SUPABASE_KEY, Authorization: `Bearer ${SUPABASE_KEY}` },
+      });
+    } catch (e) {
+      document.getElementById('loadingMoreSpinner').style.display = 'none';
+      isLoadingMore = false;
+      feed.innerHTML = `<div class="empty">Ошибка сети: ${e.message}</div>`;
+      return;
+    }
+
+    document.getElementById('loadingMoreSpinner').style.display = 'none';
+    isLoadingMore = false;
+
+    if (!res.ok) {
+      feed.innerHTML = `<div class="empty">Ошибка загрузки: ${res.status}</div>`;
+      return;
+    }
+    const orders = await res.json();
+    if (reset) feed.innerHTML = '';
+
+    if (orders.length === 0 && offset === 0) {
+      feed.innerHTML = '<div class="empty">Заказов по этим фильтрам не найдено</div>';
+      noMoreOrders = true;
+      return;
+    }
+    if (orders.length < PAGE_SIZE) noMoreOrders = true;
+
+    const visibleOrders = orders.filter(o => {
+      const key = getContactKey(parseContact(o));
+      if (!key) return true;
+      return !hiddenClientKeys.has(key) && !adminHiddenClientKeys.has(key);
+    });
+
+    const startIndex = reset ? 0 : Object.keys(ordersCache).length;
+    feed.insertAdjacentHTML('beforeend', visibleOrders.map((o, i) => renderCard(o, i)).join(''));
+    offset += orders.length;
+  }
+
+  const observer = new IntersectionObserver((entries) => {
+    if (entries[0].isIntersecting) loadOrders(false);
+  }, { rootMargin: '200px' });
+  observer.observe(document.getElementById('sentinel'));
+
+  // ---------- детали заказа ----------
+  function openDetail(id) {
+    const order = ordersCache[id];
+    if (!order) return;
+
+    let contact = parseContact(order);
+
+    const contactHtml = contact
+      ? `<div class="contact-label">Контакты</div>` +
+        (contact.telegram ? `<div class="contact-row">Telegram: <a href="https://t.me/${escapeHtml(contact.telegram.replace('@',''))}" target="_blank">${escapeHtml(contact.telegram)}</a></div>` : '') +
+        (contact.email ? `<div class="contact-row">Email: <button type="button" class="contact-link-btn" onclick="copyEmailToClipboard('${escapeJsString(contact.email)}')">${escapeHtml(contact.email)}</button><div class="contact-hint">Зажмите, чтобы скопировать - почта не открывается внутри Телеги</div></div>` : '') +
+        (contact.link ? `<div class="contact-row">Ссылка: <a href="${contact.link}" target="_blank">${escapeHtml(contact.link)}</a></div>` : '')
+      : `<div class="contact-label">Контакты</div><div>Контакт не указан</div>`;
+
+    const responded = getRespondedSet().has(id);
+
+    const sources = sourceEntries(order);
+    let actionHtml;
+    if (sources.length <= 1) {
+      const url = sources[0]?.url || order.original_url;
+      actionHtml = `<button class="primary-btn" onclick="window.open('${escJs(url)}', '_blank')">За работу!</button>`;
+    } else {
+      actionHtml = `
+        <div style="font-weight:700; margin:10px 0 8px; font-size:14px">За работу! Выберите источник:</div>
+        <div style="display:flex; gap:8px; flex-wrap:wrap; margin-bottom:8px">
+          ${sources.map(s => `<button class="source-action-btn ${s.css}" onclick="window.open('${escJs(s.url)}', '_blank')">${s.label}</button>`).join('')}
+        </div>
+      `;
+    }
+
+    document.getElementById('detailContent').innerHTML = `
+      <div class="card-top-row">
+        ${priceBadgeHtml(order)}
+        ${categoryBadgesHtml(order)}
+      </div>
+      <div class="detail-title">${escapeHtml(order.title)}</div>
+      <div class="card-meta-row" style="margin-bottom:6px">
+        ${sourceBadgesHtml(order)}
+        ${langBadgeHtml(order.language)}
+        <span class="card-time">${formatOrderTime(order)}</span>
+      </div>
+      ${scamWarningHtml(order)}
+      <div class="card-badges-row">${requirementBadgesHtml(order)}</div>
+      <div class="detail-desc">${escapeHtml(order.description)}</div>
+      <div class="contact-block">${contactHtml}</div>
+      ${order.deadline_text ? `<div class="badge badge-requirement" style="margin-bottom:10px">${icon('clock', 13)} Дедлайн: ${escapeHtml(order.deadline_text)}</div>` : ''}
+      ${actionHtml}
+      <button class="primary-btn" style="background: var(--secondary-bg-color); color: var(--text-color)" onclick="toggleResponded('${id}')">
+        ${responded ? icon('check', 15) + ' Откликнулся (нажми, чтобы отменить)' : 'Отметить «Откликнулся»'}
+      </button>
+      <button class="primary-btn" style="background: var(--secondary-bg-color); color: var(--text-color)" onclick="toggleFavorite('${id}')">
+        ${isFavorited(id) ? icon('star', 15) + ' В избранном (нажми, чтобы убрать)' : icon('star', 15) + ' Добавить в избранное'}
+      </button>
+      ${contact ? `<button class="primary-btn" style="background: transparent; color: var(--danger-color)" onclick="if(tg && tg.showConfirm){tg.showConfirm('Скрыть все заказы этого заказчика?', ok => { if(ok) hideClient('${id}'); });} else if(confirm('Скрыть все заказы этого заказчика?')){ hideClient('${id}'); }">${icon('ban', 15)} Скрыть заказчика</button>` : ''}
+      ${isAdmin ? `
+      <div style="margin-top:18px; padding-top:14px; border-top:1px solid var(--border-color)">
+        <div style="display:flex; align-items:center; gap:6px; font-size:12px; font-weight:700; text-transform:uppercase; letter-spacing:0.03em; color: var(--danger-color); margin-bottom:8px">${icon('wrench', 13)} Только для админа</div>
+        <button class="primary-btn" style="background: var(--danger-color); color: #fff" onclick="adminHideOrder('${id}')">${icon('trash', 15)} Скрыть заказ для всех</button>
+        ${contact ? `<button class="primary-btn" style="background: var(--danger-color); color: #fff" onclick="adminHideClient('${id}')">${icon('user-x', 15)} Скрыть заказчика для всех</button>` : ''}
+      </div>
+      ` : ''}
+    `;
+    showView('detailView');
+  }
+
+  // ---------- старт ----------
+  loadSourcesIntoFilter();
+  loadAdminHiddenClients();
+  loadOrders(true);
+</script>
+</body>
+</html>
