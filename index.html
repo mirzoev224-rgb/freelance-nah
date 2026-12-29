@@ -550,22 +550,19 @@
     return filters.exactTime ? formatExactTime(order.published_at) : formatRelativeTime(order.published_at);
   }
 
+  // экранирует и кавычки: результат безопасен и в тексте, и внутри атрибута
   function escapeHtml(str) {
-  const div = document.createElement('div');
-  div.textContent = str || '';
-  return div.innerHTML;
-}
+    return String(str || '').replace(/[&<>"']/g, c => `&#${c.charCodeAt(0)};`);
+  }
 
-function escapeJsString(str) {
-  return String(str || '')
-    .replace(/\\/g, '\\\\')
-    .replace(/'/g, "\\'")
-    .replace(/"/g, '&quot;');
-}
+  // строка внутри '...' в onclick="..."
+  function escJs(str) {
+    return escapeHtml(String(str ?? '').replace(/\\/g, '\\\\').replace(/'/g, "\\'").replace(/\r/g, '\\r').replace(/\n/g, '\\n'));
+  }
 
-function escJs(str) {
-  return String(str ?? '').replace(/\\/g, '\\\\').replace(/'/g, "\\'");
-}
+  function safeUrl(url) {
+    return /^https?:\/\//i.test(url || '') ? url : '';
+  }
 
   // ---------- источники (объединение + бейджи) ----------
   function sourceEntries(order) {
@@ -582,9 +579,9 @@ function escJs(str) {
       }
     }
     const entries = [];
-    if (telegramEntry) entries.push({ label: `${brandIcon('telegram', 13)} Telegram`, url: telegramEntry.original_url, css: 'tg-badge' });
+    if (telegramEntry) entries.push({ label: `${brandIcon('telegram', 13)} Telegram`, url: safeUrl(telegramEntry.original_url), css: 'tg-badge' });
     for (const s of seenWeb.values()) {
-      entries.push({ label: `${icon('globe', 13)} ${s.source?.name || '—'}`, url: s.original_url, css: 'web-badge' });
+      entries.push({ label: `${icon('globe', 13)} ${escapeHtml(s.source?.name || '—')}`, url: safeUrl(s.original_url), css: 'web-badge' });
     }
     return entries;
   }
@@ -1210,8 +1207,8 @@ function escJs(str) {
     const contactHtml = contact
       ? `<div class="contact-label">Контакты</div>` +
         (contact.telegram ? `<div class="contact-row">Telegram: <a href="https://t.me/${escapeHtml(contact.telegram.replace('@',''))}" target="_blank">${escapeHtml(contact.telegram)}</a></div>` : '') +
-        (contact.email ? `<div class="contact-row">Email: <button type="button" class="contact-link-btn" onclick="copyEmailToClipboard('${escapeJsString(contact.email)}')">${escapeHtml(contact.email)}</button><div class="contact-hint">Зажмите, чтобы скопировать - почта не открывается внутри Телеги</div></div>` : '') +
-        (contact.link ? `<div class="contact-row">Ссылка: <a href="${contact.link}" target="_blank">${escapeHtml(contact.link)}</a></div>` : '')
+        (contact.email ? `<div class="contact-row">Email: <button type="button" class="contact-link-btn" onclick="copyEmailToClipboard('${escJs(contact.email)}')">${escapeHtml(contact.email)}</button><div class="contact-hint">Зажмите, чтобы скопировать - почта не открывается внутри Телеги</div></div>` : '') +
+        (contact.link ? `<div class="contact-row">Ссылка: ${safeUrl(contact.link) ? `<a href="${escapeHtml(contact.link)}" target="_blank">${escapeHtml(contact.link)}</a>` : escapeHtml(contact.link)}</div>` : '')
       : `<div class="contact-label">Контакты</div><div>Контакт не указан</div>`;
 
     const responded = getRespondedSet().has(id);
@@ -1219,7 +1216,7 @@ function escJs(str) {
     const sources = sourceEntries(order);
     let actionHtml;
     if (sources.length <= 1) {
-      const url = sources[0]?.url || order.original_url;
+      const url = sources[0]?.url || safeUrl(order.original_url);
       actionHtml = `<button class="primary-btn" onclick="window.open('${escJs(url)}', '_blank')">За работу!</button>`;
     } else {
       actionHtml = `
